@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smart-campus-life-python"
+version = "0.1.0"
+description = "FastAPI migration of the Smart Campus Life service"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "uvicorn[standard]>=0.30,<1.0",
+  "sqlalchemy>=2.0,<3.0",
+  "pymysql>=1.1,<2.0",
+  "pydantic-settings>=2.4,<3.0",
+  "python-multipart>=0.0.20,<1.0",
+  "redis>=5.0,<7.0",
+  "pika>=1.3,<2.0",
+  "psycopg[binary]>=3.2,<4.0",
+  "elasticsearch>=8.0,<9.0",
+  "httpx>=0.27,<1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0,<9.0"]
+
+[tool.setuptools]
+package-dir = {"" = "smart-campus-life-python"}
+
+[tool.setuptools.packages.find]
+where = ["smart-campus-life-python"]
+
+[tool.pytest.ini_options]
+pythonpath = ["smart-campus-life-python"]
+testpaths = ["smart-campus-life-python/tests"]
