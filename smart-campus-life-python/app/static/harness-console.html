@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Harness Console</title>
+  <style>
+    :root { --ink:#1d2735; --muted:#697789; --paper:#f5f3ed; --panel:#fffefa; --rail:#dce6e1; --teal:#176b67; --lime:#d6ed73; --danger:#a94338; --line:#d7d9d1; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:linear-gradient(120deg,#edf2ed 0%,var(--paper) 52%,#ecf0f7 100%); font-family:"PingFang SC","Noto Sans SC",system-ui,sans-serif; min-height:100vh; }
+    .shell { max-width:1180px; margin:0 auto; padding:28px 20px 56px; }
+    header { display:grid; grid-template-columns:auto 1fr auto; gap:22px; align-items:end; border-bottom:1px solid var(--ink); padding-bottom:20px; }
+    .mark { width:54px; height:54px; display:grid; place-items:center; color:white; background:var(--teal); border-radius:50% 50% 8px 50%; font-size:20px; font-weight:800; box-shadow:5px 5px 0 var(--lime); }
+    h1 { margin:0; font:700 clamp(26px,4vw,45px)/.98 Georgia,"Songti SC",serif; letter-spacing:-.045em; }
+    .sub { margin:7px 0 0; color:var(--muted); font-size:13px; }
+    .badge { font:700 11px ui-monospace,SFMono-Regular,monospace; border:1px solid var(--teal); color:var(--teal); padding:7px 9px; letter-spacing:.08em; }
+    main { display:grid; grid-template-columns:330px 1fr; gap:26px; margin-top:25px; }
+    .rail { position:relative; padding-left:23px; }
+    .rail:before { content:""; position:absolute; left:5px; top:9px; bottom:9px; width:2px; background:var(--rail); }
+    .rail section { position:relative; background:rgba(255,254,250,.82); border:1px solid var(--line); padding:17px; margin-bottom:14px; box-shadow:3px 3px 0 rgba(23,107,103,.06); }
+    .rail section:before { content:""; position:absolute; left:-24px; top:21px; width:10px; height:10px; border-radius:50%; background:var(--lime); border:2px solid var(--teal); }
+    h2 { margin:0 0 12px; font-size:13px; letter-spacing:.1em; text-transform:uppercase; }
+    label { display:block; color:var(--muted); font-size:12px; margin:11px 0 5px; }
+    input, select, button { width:100%; font:inherit; }
+    input, select { border:1px solid var(--line); background:white; padding:10px; color:var(--ink); }
+    button { margin-top:10px; border:1px solid var(--ink); background:var(--ink); color:white; cursor:pointer; padding:10px 12px; font-weight:700; transition:transform .15s, background .15s; }
+    button:hover { background:var(--teal); transform:translateY(-1px); }
+    button.secondary { color:var(--ink); background:var(--lime); }
+    .hint { color:var(--muted); font-size:12px; line-height:1.55; margin:10px 0 0; }
+    .workspace { min-width:0; }
+    .status { min-height:40px; display:flex; align-items:center; gap:10px; padding:10px 13px; background:#e9f0e9; border-left:4px solid var(--teal); color:#315650; font-size:13px; }
+    .status.error { background:#fae9e5; border-color:var(--danger); color:#7a3028; }
+    .tool-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:11px; margin-top:16px; }
+    .tool { background:var(--panel); border:1px solid var(--line); padding:14px; min-height:130px; }
+    .tool b { display:block; font:700 13px ui-monospace,SFMono-Regular,monospace; color:var(--teal); }
+    .tool p { margin:9px 0; font-size:13px; line-height:1.5; }
+    .flag { font-size:11px; color:var(--muted); }
+    .trace { margin-top:18px; background:#1d2735; color:#e7f3ed; border:10px solid #1d2735; min-height:280px; max-height:560px; overflow:auto; font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre-wrap; }
+    @media (max-width:800px) { header { grid-template-columns:auto 1fr; } .badge { display:none; } main { grid-template-columns:1fr; } .rail { padding-left:18px; } }
+    @media (prefers-reduced-motion:reduce) { button { transition:none; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="mark">H</div>
+      <div><h1>Agent Harness Console</h1><p class="sub">工具白名单、执行轨迹与只读回放</p></div>
+      <div class="badge">ADMIN / LOCAL DEBUG</div>
+    </header>
+    <main>
+      <aside class="rail">
+        <section>
+          <h2>01 · 管理员令牌</h2>
+          <label for="token">Authorization</label>
+          <input id="token" type="password" autocomplete="off" placeholder="粘贴管理员登录令牌">
+          <button id="save-token" class="secondary">保存到本次浏览器会话</button>
+          <p class="hint">令牌只保存在 sessionStorage；关闭当前浏览器标签页后失效。</p>
+        </section>
+        <section>
+          <h2>02 · 执行记录</h2>
+          <label for="trace-id">Trace ID</label>
+          <input id="trace-id" maxlength="32" placeholder="32 位 traceId">
+          <button id="load-run">查看轨迹</button>
+          <label for="replay-mode">回放模式</label>
+          <select id="replay-mode"><option value="deterministic">确定性（默认）</option><option value="configured">已配置模型</option></select>
+          <button id="replay-run" class="secondary">执行只读回放</button>
+          <p class="hint">回放不会写入用户对话、长期记忆、优惠券或订单。</p>
+        </section>
+      </aside>
+      <section class="workspace">
+        <div id="status" class="status">输入管理员令牌后，加载 Harness 工具目录。</div>
+        <div id="tools" class="tool-grid"></div>
+        <pre id="trace" class="trace">等待执行记录…</pre>
+      </section>
+    </main>
+  </div>
+  <script>
+    const token = document.querySelector('#token');
+    const traceId = document.querySelector('#trace-id');
+    const status = document.querySelector('#status');
+    const tools = document.querySelector('#tools');
+    const trace = document.querySelector('#trace');
+    token.value = sessionStorage.getItem('harness-admin-token') || '';
+    const show = (message, error=false) => { status.textContent = message; status.className = `status${error ? ' error' : ''}`; };
+    const request = async (path, options={}) => {
+      const response = await fetch(path, { ...options, headers: { 'Authorization': token.value.trim(), 'Content-Type':'application/json', ...(options.headers || {}) } });
+      const body = await response.json();
+      if (!response.ok || !body.success) throw new Error(body.errorMsg || `HTTP ${response.status}`);
+      return body.data;
+    };
+    const renderTools = data => {
+      tools.innerHTML = data.tools.map(item => `<article class="tool"><b>${item.name}</b><p>${item.description}</p><span class="flag">${item.readOnly ? '只读' : '写入'} · ${item.modelVisible ? '模型可见' : '仅业务编排'}</span></article>`).join('');
+      show(`Harness v${data.version} 已加载：${data.tools.length} 个工具，模型适配器 ${data.modelAdapter.available ? '可用' : '未配置'}。`);
+    };
+    document.querySelector('#save-token').onclick = async () => { sessionStorage.setItem('harness-admin-token', token.value.trim()); try { renderTools(await request('/admin/harness/catalog')); } catch (error) { show(error.message, true); } };
+    document.querySelector('#load-run').onclick = async () => { try { const data = await request(`/admin/harness/runs/${traceId.value.trim()}`); trace.textContent = JSON.stringify(data, null, 2); show('已载入执行轨迹。'); } catch (error) { show(error.message, true); } };
+    document.querySelector('#replay-run').onclick = async () => { try { const data = await request(`/admin/harness/runs/${traceId.value.trim()}/replay`, { method:'POST', body:JSON.stringify({mode:document.querySelector('#replay-mode').value}) }); trace.textContent = JSON.stringify(data, null, 2); traceId.value = data.replay.traceId; show('只读回放完成；新 traceId 已写入输入框。'); } catch (error) { show(error.message, true); } };
+  </script>
+</body>
+</html>

@@ -1,0 +1,3636 @@
+{
+  "caseCount": 100,
+  "topK": 3,
+  "embeddingModel": "Qwen/Qwen3-Embedding-0.6B",
+  "methods": [
+    {
+      "name": "vector",
+      "hitAt1": 75.0,
+      "hitAt3": 98.0,
+      "averageLatencyMs": 2062.41,
+      "cases": [
+        {
+          "id": "dining-hours-1",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            5,
+            4
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2060.33
+        },
+        {
+          "id": "dining-hours-2",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            5,
+            4
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1938.69
+        },
+        {
+          "id": "dining-hours-3",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            4,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1903.18
+        },
+        {
+          "id": "dining-allergen-1",
+          "targetChunkId": 4,
+          "retrievedChunkIds": [
+            4,
+            7,
+            14
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1946.79
+        },
+        {
+          "id": "dining-allergen-2",
+          "targetChunkId": 4,
+          "retrievedChunkIds": [
+            7,
+            4,
+            14
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2455.1
+        },
+        {
+          "id": "dining-allergen-3",
+          "targetChunkId": 4,
+          "retrievedChunkIds": [
+            4,
+            14,
+            10
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2050.27
+        },
+        {
+          "id": "dining-boundary-1",
+          "targetChunkId": 5,
+          "retrievedChunkIds": [
+            5,
+            4,
+            3
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3230.2
+        },
+        {
+          "id": "dining-boundary-2",
+          "targetChunkId": 5,
+          "retrievedChunkIds": [
+            5,
+            20,
+            11
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1946.73
+        },
+        {
+          "id": "dining-boundary-3",
+          "targetChunkId": 5,
+          "retrievedChunkIds": [
+            5,
+            3,
+            29
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1822.61
+        },
+        {
+          "id": "dining-location-extra-1",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            10,
+            11
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2007.27
+        },
+        {
+          "id": "grill-hours-1",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            8,
+            3
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2872.83
+        },
+        {
+          "id": "grill-hours-2",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            8,
+            3
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2496.61
+        },
+        {
+          "id": "grill-hours-3",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            8,
+            3
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1943.86
+        },
+        {
+          "id": "grill-customization-1",
+          "targetChunkId": 7,
+          "retrievedChunkIds": [
+            6,
+            7,
+            8
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1973.19
+        },
+        {
+          "id": "grill-customization-2",
+          "targetChunkId": 7,
+          "retrievedChunkIds": [
+            6,
+            7,
+            8
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1857.91
+        },
+        {
+          "id": "grill-customization-3",
+          "targetChunkId": 7,
+          "retrievedChunkIds": [
+            7,
+            4,
+            6
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1851.84
+        },
+        {
+          "id": "grill-realtime-1",
+          "targetChunkId": 8,
+          "retrievedChunkIds": [
+            8,
+            6,
+            7
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1846.83
+        },
+        {
+          "id": "grill-realtime-2",
+          "targetChunkId": 8,
+          "retrievedChunkIds": [
+            6,
+            8,
+            7
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1986.73
+        },
+        {
+          "id": "grill-realtime-3",
+          "targetChunkId": 8,
+          "retrievedChunkIds": [
+            8,
+            7,
+            6
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1807.41
+        },
+        {
+          "id": "grill-location-extra-1",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            8,
+            3
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1840.11
+        },
+        {
+          "id": "coffee-study-1",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            9,
+            11,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2942.01
+        },
+        {
+          "id": "coffee-study-2",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            9,
+            23,
+            21
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1792.01
+        },
+        {
+          "id": "coffee-study-3",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            11,
+            10,
+            13
+          ],
+          "hitAt1": false,
+          "hitAt3": false,
+          "latencyMs": 1938.13
+        },
+        {
+          "id": "coffee-allergen-1",
+          "targetChunkId": 10,
+          "retrievedChunkIds": [
+            10,
+            11,
+            9
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1887.35
+        },
+        {
+          "id": "coffee-allergen-2",
+          "targetChunkId": 10,
+          "retrievedChunkIds": [
+            11,
+            10,
+            13
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1950.3
+        },
+        {
+          "id": "coffee-allergen-3",
+          "targetChunkId": 10,
+          "retrievedChunkIds": [
+            10,
+            11,
+            9
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1963.9
+        },
+        {
+          "id": "coffee-boundary-1",
+          "targetChunkId": 11,
+          "retrievedChunkIds": [
+            11,
+            9,
+            10
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2310.79
+        },
+        {
+          "id": "coffee-boundary-2",
+          "targetChunkId": 11,
+          "retrievedChunkIds": [
+            11,
+            10,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2091.95
+        },
+        {
+          "id": "coffee-boundary-3",
+          "targetChunkId": 11,
+          "retrievedChunkIds": [
+            11,
+            10,
+            9
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1841.0
+        },
+        {
+          "id": "coffee-location-extra-1",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            9,
+            11,
+            21
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2041.15
+        },
+        {
+          "id": "tea-hours-1",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            10,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2598.79
+        },
+        {
+          "id": "tea-hours-2",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            10,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2446.91
+        },
+        {
+          "id": "tea-hours-3",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            10,
+            18
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2044.87
+        },
+        {
+          "id": "tea-sugar-1",
+          "targetChunkId": 13,
+          "retrievedChunkIds": [
+            12,
+            13,
+            10
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1814.6
+        },
+        {
+          "id": "tea-sugar-2",
+          "targetChunkId": 13,
+          "retrievedChunkIds": [
+            13,
+            10,
+            11
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2281.94
+        },
+        {
+          "id": "tea-sugar-3",
+          "targetChunkId": 13,
+          "retrievedChunkIds": [
+            13,
+            10,
+            11
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1888.92
+        },
+        {
+          "id": "tea-boundary-1",
+          "targetChunkId": 14,
+          "retrievedChunkIds": [
+            12,
+            10,
+            14
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1875.08
+        },
+        {
+          "id": "tea-boundary-2",
+          "targetChunkId": 14,
+          "retrievedChunkIds": [
+            5,
+            13,
+            14
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1811.72
+        },
+        {
+          "id": "tea-boundary-3",
+          "targetChunkId": 14,
+          "retrievedChunkIds": [
+            5,
+            13,
+            14
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2173.87
+        },
+        {
+          "id": "tea-location-extra-1",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            10,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1970.23
+        },
+        {
+          "id": "print-spec-1",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            17,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2469.77
+        },
+        {
+          "id": "print-spec-2",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            17,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3089.01
+        },
+        {
+          "id": "print-spec-3",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            19,
+            18
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1785.03
+        },
+        {
+          "id": "print-privacy-1",
+          "targetChunkId": 16,
+          "retrievedChunkIds": [
+            16,
+            17,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2279.97
+        },
+        {
+          "id": "print-privacy-2",
+          "targetChunkId": 16,
+          "retrievedChunkIds": [
+            16,
+            15,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2080.73
+        },
+        {
+          "id": "print-privacy-3",
+          "targetChunkId": 16,
+          "retrievedChunkIds": [
+            16,
+            17,
+            15
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1814.43
+        },
+        {
+          "id": "print-boundary-1",
+          "targetChunkId": 17,
+          "retrievedChunkIds": [
+            17,
+            15,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2475.72
+        },
+        {
+          "id": "print-boundary-2",
+          "targetChunkId": 17,
+          "retrievedChunkIds": [
+            17,
+            15,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1795.38
+        },
+        {
+          "id": "print-boundary-3",
+          "targetChunkId": 17,
+          "retrievedChunkIds": [
+            17,
+            15,
+            16
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2004.3
+        },
+        {
+          "id": "print-location-extra-1",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            19,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2560.86
+        },
+        {
+          "id": "store-hours-1",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            18,
+            19,
+            9
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1987.66
+        },
+        {
+          "id": "store-hours-2",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            18,
+            30,
+            3
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1839.21
+        },
+        {
+          "id": "store-hours-3",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            30,
+            25,
+            18
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1838.04
+        },
+        {
+          "id": "store-service-1",
+          "targetChunkId": 19,
+          "retrievedChunkIds": [
+            17,
+            19,
+            15
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1999.23
+        },
+        {
+          "id": "store-service-2",
+          "targetChunkId": 19,
+          "retrievedChunkIds": [
+            19,
+            18,
+            11
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1884.4
+        },
+        {
+          "id": "store-service-3",
+          "targetChunkId": 19,
+          "retrievedChunkIds": [
+            19,
+            17,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3471.22
+        },
+        {
+          "id": "store-boundary-1",
+          "targetChunkId": 20,
+          "retrievedChunkIds": [
+            20,
+            19,
+            11
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2063.91
+        },
+        {
+          "id": "store-boundary-2",
+          "targetChunkId": 20,
+          "retrievedChunkIds": [
+            20,
+            18,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1946.26
+        },
+        {
+          "id": "store-boundary-3",
+          "targetChunkId": 20,
+          "retrievedChunkIds": [
+            20,
+            19,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1809.21
+        },
+        {
+          "id": "store-location-extra-1",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            18,
+            30,
+            6
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2231.63
+        },
+        {
+          "id": "study-entry-1",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            22,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1932.22
+        },
+        {
+          "id": "study-entry-2",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            22,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1800.83
+        },
+        {
+          "id": "study-entry-3",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            22,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1878.5
+        },
+        {
+          "id": "study-rules-1",
+          "targetChunkId": 22,
+          "retrievedChunkIds": [
+            21,
+            22,
+            23
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1870.18
+        },
+        {
+          "id": "study-rules-2",
+          "targetChunkId": 22,
+          "retrievedChunkIds": [
+            22,
+            21,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2296.64
+        },
+        {
+          "id": "study-rules-3",
+          "targetChunkId": 22,
+          "retrievedChunkIds": [
+            21,
+            10,
+            11
+          ],
+          "hitAt1": false,
+          "hitAt3": false,
+          "latencyMs": 2000.09
+        },
+        {
+          "id": "study-boundary-1",
+          "targetChunkId": 23,
+          "retrievedChunkIds": [
+            21,
+            23,
+            22
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1940.96
+        },
+        {
+          "id": "study-boundary-2",
+          "targetChunkId": 23,
+          "retrievedChunkIds": [
+            23,
+            21,
+            22
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2110.11
+        },
+        {
+          "id": "study-boundary-3",
+          "targetChunkId": 23,
+          "retrievedChunkIds": [
+            20,
+            23,
+            32
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1940.26
+        },
+        {
+          "id": "study-hours-extra-1",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            22,
+            9
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1981.35
+        },
+        {
+          "id": "sports-reservation-1",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            26,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1860.28
+        },
+        {
+          "id": "sports-reservation-2",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            32,
+            26
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1984.79
+        },
+        {
+          "id": "sports-reservation-3",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            26,
+            18
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2505.29
+        },
+        {
+          "id": "sports-equipment-1",
+          "targetChunkId": 25,
+          "retrievedChunkIds": [
+            24,
+            25,
+            26
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1929.38
+        },
+        {
+          "id": "sports-equipment-2",
+          "targetChunkId": 25,
+          "retrievedChunkIds": [
+            25,
+            24,
+            26
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1776.16
+        },
+        {
+          "id": "sports-equipment-3",
+          "targetChunkId": 25,
+          "retrievedChunkIds": [
+            26,
+            25,
+            24
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1751.51
+        },
+        {
+          "id": "sports-boundary-1",
+          "targetChunkId": 26,
+          "retrievedChunkIds": [
+            26,
+            24,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1927.25
+        },
+        {
+          "id": "sports-boundary-2",
+          "targetChunkId": 26,
+          "retrievedChunkIds": [
+            26,
+            32,
+            24
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2885.87
+        },
+        {
+          "id": "sports-boundary-3",
+          "targetChunkId": 26,
+          "retrievedChunkIds": [
+            26,
+            24,
+            25
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1818.26
+        },
+        {
+          "id": "sports-hours-extra-1",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            25,
+            26
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2025.51
+        },
+        {
+          "id": "boardgame-entry-1",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            31,
+            28
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2001.07
+        },
+        {
+          "id": "boardgame-entry-2",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            32,
+            29
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1820.76
+        },
+        {
+          "id": "boardgame-entry-3",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            28,
+            31
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2264.27
+        },
+        {
+          "id": "boardgame-games-1",
+          "targetChunkId": 28,
+          "retrievedChunkIds": [
+            27,
+            28,
+            31
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1838.14
+        },
+        {
+          "id": "boardgame-games-2",
+          "targetChunkId": 28,
+          "retrievedChunkIds": [
+            27,
+            28,
+            32
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2332.26
+        },
+        {
+          "id": "boardgame-games-3",
+          "targetChunkId": 28,
+          "retrievedChunkIds": [
+            27,
+            28,
+            31
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1855.49
+        },
+        {
+          "id": "boardgame-boundary-1",
+          "targetChunkId": 29,
+          "retrievedChunkIds": [
+            27,
+            29,
+            31
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1786.65
+        },
+        {
+          "id": "boardgame-boundary-2",
+          "targetChunkId": 29,
+          "retrievedChunkIds": [
+            32,
+            29,
+            28
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2495.07
+        },
+        {
+          "id": "boardgame-boundary-3",
+          "targetChunkId": 29,
+          "retrievedChunkIds": [
+            32,
+            28,
+            29
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1814.54
+        },
+        {
+          "id": "boardgame-location-extra-1",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            28,
+            31
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1767.75
+        },
+        {
+          "id": "esports-hours-1",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            18,
+            25
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1768.24
+        },
+        {
+          "id": "esports-hours-2",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            25,
+            31
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1832.5
+        },
+        {
+          "id": "esports-hours-3",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            25,
+            31
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1755.8
+        },
+        {
+          "id": "esports-boundary-1",
+          "targetChunkId": 31,
+          "retrievedChunkIds": [
+            31,
+            28,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2267.91
+        },
+        {
+          "id": "esports-boundary-2",
+          "targetChunkId": 31,
+          "retrievedChunkIds": [
+            25,
+            30,
+            31
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 1866.18
+        },
+        {
+          "id": "esports-boundary-3",
+          "targetChunkId": 31,
+          "retrievedChunkIds": [
+            31,
+            28,
+            25
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1889.34
+        },
+        {
+          "id": "esports-safety-1",
+          "targetChunkId": 32,
+          "retrievedChunkIds": [
+            32,
+            25,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1752.75
+        },
+        {
+          "id": "esports-safety-2",
+          "targetChunkId": 32,
+          "retrievedChunkIds": [
+            32,
+            31,
+            28
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1969.65
+        },
+        {
+          "id": "esports-safety-3",
+          "targetChunkId": 32,
+          "retrievedChunkIds": [
+            32,
+            28,
+            31
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2209.12
+        },
+        {
+          "id": "esports-hours-extra-1",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            25,
+            18
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 1808.35
+        }
+      ]
+    },
+    {
+      "name": "keyword",
+      "hitAt1": 55.0,
+      "hitAt3": 99.0,
+      "averageLatencyMs": 3.95,
+      "cases": [
+        {
+          "id": "dining-hours-1",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            4,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 65.91
+        },
+        {
+          "id": "dining-hours-2",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            4,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4.25
+        },
+        {
+          "id": "dining-hours-3",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            4,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4.96
+        },
+        {
+          "id": "dining-allergen-1",
+          "targetChunkId": 4,
+          "retrievedChunkIds": [
+            3,
+            4,
+            5
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 8.96
+        },
+        {
+          "id": "dining-allergen-2",
+          "targetChunkId": 4,
+          "retrievedChunkIds": [
+            3,
+            4,
+            5
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.23
+        },
+        {
+          "id": "dining-allergen-3",
+          "targetChunkId": 4,
+          "retrievedChunkIds": [
+            4,
+            3,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.23
+        },
+        {
+          "id": "dining-boundary-1",
+          "targetChunkId": 5,
+          "retrievedChunkIds": [
+            3,
+            4,
+            5
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.15
+        },
+        {
+          "id": "dining-boundary-2",
+          "targetChunkId": 5,
+          "retrievedChunkIds": [
+            3,
+            4,
+            5
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.7
+        },
+        {
+          "id": "dining-boundary-3",
+          "targetChunkId": 5,
+          "retrievedChunkIds": [
+            3,
+            4,
+            5
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 4.2
+        },
+        {
+          "id": "dining-location-extra-1",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            4,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.26
+        },
+        {
+          "id": "grill-hours-1",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            7,
+            8
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.58
+        },
+        {
+          "id": "grill-hours-2",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            7,
+            8
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.35
+        },
+        {
+          "id": "grill-hours-3",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            7,
+            8
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.62
+        },
+        {
+          "id": "grill-customization-1",
+          "targetChunkId": 7,
+          "retrievedChunkIds": [
+            6,
+            7,
+            8
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 4.14
+        },
+        {
+          "id": "grill-customization-2",
+          "targetChunkId": 7,
+          "retrievedChunkIds": [
+            6,
+            7,
+            8
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 4.17
+        },
+        {
+          "id": "grill-customization-3",
+          "targetChunkId": 7,
+          "retrievedChunkIds": [
+            7,
+            6,
+            8
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4.26
+        },
+        {
+          "id": "grill-realtime-1",
+          "targetChunkId": 8,
+          "retrievedChunkIds": [
+            6,
+            7,
+            8
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.88
+        },
+        {
+          "id": "grill-realtime-2",
+          "targetChunkId": 8,
+          "retrievedChunkIds": [
+            6,
+            7,
+            8
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.91
+        },
+        {
+          "id": "grill-realtime-3",
+          "targetChunkId": 8,
+          "retrievedChunkIds": [
+            8,
+            6,
+            7
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.22
+        },
+        {
+          "id": "grill-location-extra-1",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            7,
+            8
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.79
+        },
+        {
+          "id": "coffee-study-1",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            9,
+            10,
+            11
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.74
+        },
+        {
+          "id": "coffee-study-2",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            9,
+            10,
+            11
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.38
+        },
+        {
+          "id": "coffee-study-3",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            9,
+            10,
+            11
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.15
+        },
+        {
+          "id": "coffee-allergen-1",
+          "targetChunkId": 10,
+          "retrievedChunkIds": [
+            9,
+            10,
+            11
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.94
+        },
+        {
+          "id": "coffee-allergen-2",
+          "targetChunkId": 10,
+          "retrievedChunkIds": [
+            9,
+            10,
+            11
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.79
+        },
+        {
+          "id": "coffee-allergen-3",
+          "targetChunkId": 10,
+          "retrievedChunkIds": [
+            9,
+            10,
+            11
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.82
+        },
+        {
+          "id": "coffee-boundary-1",
+          "targetChunkId": 11,
+          "retrievedChunkIds": [
+            9,
+            10,
+            11
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.33
+        },
+        {
+          "id": "coffee-boundary-2",
+          "targetChunkId": 11,
+          "retrievedChunkIds": [
+            9,
+            10,
+            11
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.08
+        },
+        {
+          "id": "coffee-boundary-3",
+          "targetChunkId": 11,
+          "retrievedChunkIds": [
+            9,
+            10,
+            11
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.72
+        },
+        {
+          "id": "coffee-location-extra-1",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            9,
+            10,
+            11
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.35
+        },
+        {
+          "id": "tea-hours-1",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            13,
+            14
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.14
+        },
+        {
+          "id": "tea-hours-2",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            13,
+            14
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.32
+        },
+        {
+          "id": "tea-hours-3",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            13,
+            14
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.22
+        },
+        {
+          "id": "tea-sugar-1",
+          "targetChunkId": 13,
+          "retrievedChunkIds": [
+            12,
+            13,
+            14
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.06
+        },
+        {
+          "id": "tea-sugar-2",
+          "targetChunkId": 13,
+          "retrievedChunkIds": [
+            12,
+            13,
+            14
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.96
+        },
+        {
+          "id": "tea-sugar-3",
+          "targetChunkId": 13,
+          "retrievedChunkIds": [
+            13,
+            9,
+            10
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.34
+        },
+        {
+          "id": "tea-boundary-1",
+          "targetChunkId": 14,
+          "retrievedChunkIds": [
+            12,
+            13,
+            14
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.87
+        },
+        {
+          "id": "tea-boundary-2",
+          "targetChunkId": 14,
+          "retrievedChunkIds": [
+            12,
+            13,
+            14
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 4.05
+        },
+        {
+          "id": "tea-boundary-3",
+          "targetChunkId": 14,
+          "retrievedChunkIds": [
+            14,
+            5,
+            20
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.65
+        },
+        {
+          "id": "tea-location-extra-1",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            13,
+            14
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.69
+        },
+        {
+          "id": "print-spec-1",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            16,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.72
+        },
+        {
+          "id": "print-spec-2",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            16,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.41
+        },
+        {
+          "id": "print-spec-3",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            16,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.68
+        },
+        {
+          "id": "print-privacy-1",
+          "targetChunkId": 16,
+          "retrievedChunkIds": [
+            16,
+            15,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.1
+        },
+        {
+          "id": "print-privacy-2",
+          "targetChunkId": 16,
+          "retrievedChunkIds": [
+            15,
+            16,
+            17
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.68
+        },
+        {
+          "id": "print-privacy-3",
+          "targetChunkId": 16,
+          "retrievedChunkIds": [
+            15,
+            16,
+            17
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.24
+        },
+        {
+          "id": "print-boundary-1",
+          "targetChunkId": 17,
+          "retrievedChunkIds": [
+            15,
+            16,
+            17
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 5.31
+        },
+        {
+          "id": "print-boundary-2",
+          "targetChunkId": 17,
+          "retrievedChunkIds": [
+            15,
+            16,
+            17
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.99
+        },
+        {
+          "id": "print-boundary-3",
+          "targetChunkId": 17,
+          "retrievedChunkIds": [
+            15,
+            16,
+            17
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 4.74
+        },
+        {
+          "id": "print-location-extra-1",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            16,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.09
+        },
+        {
+          "id": "store-hours-1",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            18,
+            19,
+            20
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.24
+        },
+        {
+          "id": "store-hours-2",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            18,
+            19,
+            20
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.0
+        },
+        {
+          "id": "store-hours-3",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            30,
+            31,
+            32
+          ],
+          "hitAt1": false,
+          "hitAt3": false,
+          "latencyMs": 3.25
+        },
+        {
+          "id": "store-service-1",
+          "targetChunkId": 19,
+          "retrievedChunkIds": [
+            19,
+            18,
+            20
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.77
+        },
+        {
+          "id": "store-service-2",
+          "targetChunkId": 19,
+          "retrievedChunkIds": [
+            18,
+            19,
+            20
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.42
+        },
+        {
+          "id": "store-service-3",
+          "targetChunkId": 19,
+          "retrievedChunkIds": [
+            18,
+            19,
+            20
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.36
+        },
+        {
+          "id": "store-boundary-1",
+          "targetChunkId": 20,
+          "retrievedChunkIds": [
+            18,
+            19,
+            20
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.62
+        },
+        {
+          "id": "store-boundary-2",
+          "targetChunkId": 20,
+          "retrievedChunkIds": [
+            18,
+            19,
+            20
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.65
+        },
+        {
+          "id": "store-boundary-3",
+          "targetChunkId": 20,
+          "retrievedChunkIds": [
+            18,
+            19,
+            20
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.93
+        },
+        {
+          "id": "store-location-extra-1",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            18,
+            19,
+            20
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.73
+        },
+        {
+          "id": "study-entry-1",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            22,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.1
+        },
+        {
+          "id": "study-entry-2",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            22,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.27
+        },
+        {
+          "id": "study-entry-3",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            22,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.34
+        },
+        {
+          "id": "study-rules-1",
+          "targetChunkId": 22,
+          "retrievedChunkIds": [
+            21,
+            22,
+            23
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 5.01
+        },
+        {
+          "id": "study-rules-2",
+          "targetChunkId": 22,
+          "retrievedChunkIds": [
+            22,
+            9,
+            21
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.36
+        },
+        {
+          "id": "study-rules-3",
+          "targetChunkId": 22,
+          "retrievedChunkIds": [
+            21,
+            22,
+            23
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.84
+        },
+        {
+          "id": "study-boundary-1",
+          "targetChunkId": 23,
+          "retrievedChunkIds": [
+            21,
+            22,
+            23
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.75
+        },
+        {
+          "id": "study-boundary-2",
+          "targetChunkId": 23,
+          "retrievedChunkIds": [
+            21,
+            22,
+            23
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.57
+        },
+        {
+          "id": "study-boundary-3",
+          "targetChunkId": 23,
+          "retrievedChunkIds": [
+            23,
+            32,
+            8
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.82
+        },
+        {
+          "id": "study-hours-extra-1",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            22,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.84
+        },
+        {
+          "id": "sports-reservation-1",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            25,
+            26
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4.8
+        },
+        {
+          "id": "sports-reservation-2",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            25,
+            26
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.13
+        },
+        {
+          "id": "sports-reservation-3",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            25,
+            26
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.94
+        },
+        {
+          "id": "sports-equipment-1",
+          "targetChunkId": 25,
+          "retrievedChunkIds": [
+            24,
+            25,
+            26
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.23
+        },
+        {
+          "id": "sports-equipment-2",
+          "targetChunkId": 25,
+          "retrievedChunkIds": [
+            25,
+            24,
+            26
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.46
+        },
+        {
+          "id": "sports-equipment-3",
+          "targetChunkId": 25,
+          "retrievedChunkIds": [
+            25,
+            24,
+            26
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.67
+        },
+        {
+          "id": "sports-boundary-1",
+          "targetChunkId": 26,
+          "retrievedChunkIds": [
+            24,
+            25,
+            26
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.42
+        },
+        {
+          "id": "sports-boundary-2",
+          "targetChunkId": 26,
+          "retrievedChunkIds": [
+            24,
+            25,
+            26
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.33
+        },
+        {
+          "id": "sports-boundary-3",
+          "targetChunkId": 26,
+          "retrievedChunkIds": [
+            24,
+            25,
+            26
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.45
+        },
+        {
+          "id": "sports-hours-extra-1",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            25,
+            26
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.34
+        },
+        {
+          "id": "boardgame-entry-1",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            28,
+            29
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.81
+        },
+        {
+          "id": "boardgame-entry-2",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            28,
+            29
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.73
+        },
+        {
+          "id": "boardgame-entry-3",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            28,
+            29
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.12
+        },
+        {
+          "id": "boardgame-games-1",
+          "targetChunkId": 28,
+          "retrievedChunkIds": [
+            27,
+            28,
+            29
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.06
+        },
+        {
+          "id": "boardgame-games-2",
+          "targetChunkId": 28,
+          "retrievedChunkIds": [
+            28,
+            27,
+            29
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.72
+        },
+        {
+          "id": "boardgame-games-3",
+          "targetChunkId": 28,
+          "retrievedChunkIds": [
+            27,
+            28,
+            29
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 2.43
+        },
+        {
+          "id": "boardgame-boundary-1",
+          "targetChunkId": 29,
+          "retrievedChunkIds": [
+            27,
+            28,
+            29
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.71
+        },
+        {
+          "id": "boardgame-boundary-2",
+          "targetChunkId": 29,
+          "retrievedChunkIds": [
+            27,
+            28,
+            29
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.16
+        },
+        {
+          "id": "boardgame-boundary-3",
+          "targetChunkId": 29,
+          "retrievedChunkIds": [
+            29,
+            27,
+            28
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.59
+        },
+        {
+          "id": "boardgame-location-extra-1",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            28,
+            29
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4.31
+        },
+        {
+          "id": "esports-hours-1",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            31,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 5.19
+        },
+        {
+          "id": "esports-hours-2",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            31,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.35
+        },
+        {
+          "id": "esports-hours-3",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            31,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 2.8
+        },
+        {
+          "id": "esports-boundary-1",
+          "targetChunkId": 31,
+          "retrievedChunkIds": [
+            30,
+            31,
+            32
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.65
+        },
+        {
+          "id": "esports-boundary-2",
+          "targetChunkId": 31,
+          "retrievedChunkIds": [
+            30,
+            31,
+            32
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.15
+        },
+        {
+          "id": "esports-boundary-3",
+          "targetChunkId": 31,
+          "retrievedChunkIds": [
+            31,
+            30,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.4
+        },
+        {
+          "id": "esports-safety-1",
+          "targetChunkId": 32,
+          "retrievedChunkIds": [
+            30,
+            31,
+            32
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3.24
+        },
+        {
+          "id": "esports-safety-2",
+          "targetChunkId": 32,
+          "retrievedChunkIds": [
+            32,
+            28,
+            31
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3.28
+        },
+        {
+          "id": "esports-safety-3",
+          "targetChunkId": 32,
+          "retrievedChunkIds": [
+            32,
+            30,
+            31
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4.42
+        },
+        {
+          "id": "esports-hours-extra-1",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            31,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4.24
+        }
+      ]
+    },
+    {
+      "name": "hybrid",
+      "hitAt1": 94.0,
+      "hitAt3": 99.0,
+      "averageLatencyMs": 4223.45,
+      "cases": [
+        {
+          "id": "dining-hours-1",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            5,
+            6
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3919.85
+        },
+        {
+          "id": "dining-hours-2",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            5,
+            6
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3962.73
+        },
+        {
+          "id": "dining-hours-3",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            6,
+            18
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4184.94
+        },
+        {
+          "id": "dining-allergen-1",
+          "targetChunkId": 4,
+          "retrievedChunkIds": [
+            4,
+            7,
+            3
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4062.28
+        },
+        {
+          "id": "dining-allergen-2",
+          "targetChunkId": 4,
+          "retrievedChunkIds": [
+            4,
+            7,
+            22
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4100.22
+        },
+        {
+          "id": "dining-allergen-3",
+          "targetChunkId": 4,
+          "retrievedChunkIds": [
+            4,
+            14,
+            10
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4163.82
+        },
+        {
+          "id": "dining-boundary-1",
+          "targetChunkId": 5,
+          "retrievedChunkIds": [
+            5,
+            3,
+            4
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3718.34
+        },
+        {
+          "id": "dining-boundary-2",
+          "targetChunkId": 5,
+          "retrievedChunkIds": [
+            5,
+            32,
+            8
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3697.87
+        },
+        {
+          "id": "dining-boundary-3",
+          "targetChunkId": 5,
+          "retrievedChunkIds": [
+            5,
+            8,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4032.01
+        },
+        {
+          "id": "dining-location-extra-1",
+          "targetChunkId": 3,
+          "retrievedChunkIds": [
+            3,
+            4,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3769.66
+        },
+        {
+          "id": "grill-hours-1",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            3,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3836.4
+        },
+        {
+          "id": "grill-hours-2",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            30,
+            3
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4847.58
+        },
+        {
+          "id": "grill-hours-3",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            3,
+            8
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4392.6
+        },
+        {
+          "id": "grill-customization-1",
+          "targetChunkId": 7,
+          "retrievedChunkIds": [
+            7,
+            6,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3661.88
+        },
+        {
+          "id": "grill-customization-2",
+          "targetChunkId": 7,
+          "retrievedChunkIds": [
+            7,
+            6,
+            8
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4325.19
+        },
+        {
+          "id": "grill-customization-3",
+          "targetChunkId": 7,
+          "retrievedChunkIds": [
+            7,
+            4,
+            14
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3808.95
+        },
+        {
+          "id": "grill-realtime-1",
+          "targetChunkId": 8,
+          "retrievedChunkIds": [
+            6,
+            8,
+            3
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 4120.13
+        },
+        {
+          "id": "grill-realtime-2",
+          "targetChunkId": 8,
+          "retrievedChunkIds": [
+            8,
+            6,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3721.72
+        },
+        {
+          "id": "grill-realtime-3",
+          "targetChunkId": 8,
+          "retrievedChunkIds": [
+            8,
+            6,
+            7
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3707.19
+        },
+        {
+          "id": "grill-location-extra-1",
+          "targetChunkId": 6,
+          "retrievedChunkIds": [
+            6,
+            3,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3751.1
+        },
+        {
+          "id": "coffee-study-1",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            9,
+            21,
+            22
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3707.46
+        },
+        {
+          "id": "coffee-study-2",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            9,
+            21,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 5442.77
+        },
+        {
+          "id": "coffee-study-3",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            9,
+            22,
+            21
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3682.59
+        },
+        {
+          "id": "coffee-allergen-1",
+          "targetChunkId": 10,
+          "retrievedChunkIds": [
+            10,
+            11,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3672.89
+        },
+        {
+          "id": "coffee-allergen-2",
+          "targetChunkId": 10,
+          "retrievedChunkIds": [
+            10,
+            11,
+            13
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3577.99
+        },
+        {
+          "id": "coffee-allergen-3",
+          "targetChunkId": 10,
+          "retrievedChunkIds": [
+            10,
+            21,
+            13
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4256.44
+        },
+        {
+          "id": "coffee-boundary-1",
+          "targetChunkId": 11,
+          "retrievedChunkIds": [
+            11,
+            10,
+            9
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3946.3
+        },
+        {
+          "id": "coffee-boundary-2",
+          "targetChunkId": 11,
+          "retrievedChunkIds": [
+            11,
+            17,
+            9
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3650.28
+        },
+        {
+          "id": "coffee-boundary-3",
+          "targetChunkId": 11,
+          "retrievedChunkIds": [
+            11,
+            21,
+            9
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4045.07
+        },
+        {
+          "id": "coffee-location-extra-1",
+          "targetChunkId": 9,
+          "retrievedChunkIds": [
+            9,
+            21,
+            12
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4261.73
+        },
+        {
+          "id": "tea-hours-1",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            9,
+            21
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4401.1
+        },
+        {
+          "id": "tea-hours-2",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            18,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4025.79
+        },
+        {
+          "id": "tea-hours-3",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            18,
+            9
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3862.7
+        },
+        {
+          "id": "tea-sugar-1",
+          "targetChunkId": 13,
+          "retrievedChunkIds": [
+            13,
+            10,
+            12
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3852.25
+        },
+        {
+          "id": "tea-sugar-2",
+          "targetChunkId": 13,
+          "retrievedChunkIds": [
+            13,
+            10,
+            12
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3627.52
+        },
+        {
+          "id": "tea-sugar-3",
+          "targetChunkId": 13,
+          "retrievedChunkIds": [
+            13,
+            10,
+            14
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4231.74
+        },
+        {
+          "id": "tea-boundary-1",
+          "targetChunkId": 14,
+          "retrievedChunkIds": [
+            10,
+            14,
+            12
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3905.75
+        },
+        {
+          "id": "tea-boundary-2",
+          "targetChunkId": 14,
+          "retrievedChunkIds": [
+            14,
+            12,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3589.11
+        },
+        {
+          "id": "tea-boundary-3",
+          "targetChunkId": 14,
+          "retrievedChunkIds": [
+            5,
+            29,
+            20
+          ],
+          "hitAt1": false,
+          "hitAt3": false,
+          "latencyMs": 5273.13
+        },
+        {
+          "id": "tea-location-extra-1",
+          "targetChunkId": 12,
+          "retrievedChunkIds": [
+            12,
+            19,
+            10
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4678.76
+        },
+        {
+          "id": "print-spec-1",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            19,
+            16
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 6056.51
+        },
+        {
+          "id": "print-spec-2",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            17,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3821.87
+        },
+        {
+          "id": "print-spec-3",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            24,
+            9
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 5113.4
+        },
+        {
+          "id": "print-privacy-1",
+          "targetChunkId": 16,
+          "retrievedChunkIds": [
+            16,
+            22,
+            15
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3726.88
+        },
+        {
+          "id": "print-privacy-2",
+          "targetChunkId": 16,
+          "retrievedChunkIds": [
+            16,
+            15,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3966.24
+        },
+        {
+          "id": "print-privacy-3",
+          "targetChunkId": 16,
+          "retrievedChunkIds": [
+            16,
+            22,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3675.44
+        },
+        {
+          "id": "print-boundary-1",
+          "targetChunkId": 17,
+          "retrievedChunkIds": [
+            17,
+            15,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4653.04
+        },
+        {
+          "id": "print-boundary-2",
+          "targetChunkId": 17,
+          "retrievedChunkIds": [
+            17,
+            15,
+            29
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3793.25
+        },
+        {
+          "id": "print-boundary-3",
+          "targetChunkId": 17,
+          "retrievedChunkIds": [
+            17,
+            15,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4397.69
+        },
+        {
+          "id": "print-location-extra-1",
+          "targetChunkId": 15,
+          "retrievedChunkIds": [
+            15,
+            24,
+            19
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3799.7
+        },
+        {
+          "id": "store-hours-1",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            18,
+            30,
+            6
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4726.27
+        },
+        {
+          "id": "store-hours-2",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            18,
+            3,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 5158.42
+        },
+        {
+          "id": "store-hours-3",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            18,
+            30,
+            28
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4806.54
+        },
+        {
+          "id": "store-service-1",
+          "targetChunkId": 19,
+          "retrievedChunkIds": [
+            19,
+            17,
+            15
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3782.58
+        },
+        {
+          "id": "store-service-2",
+          "targetChunkId": 19,
+          "retrievedChunkIds": [
+            19,
+            18,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3820.7
+        },
+        {
+          "id": "store-service-3",
+          "targetChunkId": 19,
+          "retrievedChunkIds": [
+            19,
+            17,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3606.59
+        },
+        {
+          "id": "store-boundary-1",
+          "targetChunkId": 20,
+          "retrievedChunkIds": [
+            20,
+            19,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3794.68
+        },
+        {
+          "id": "store-boundary-2",
+          "targetChunkId": 20,
+          "retrievedChunkIds": [
+            20,
+            17,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4037.14
+        },
+        {
+          "id": "store-boundary-3",
+          "targetChunkId": 20,
+          "retrievedChunkIds": [
+            20,
+            17,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4295.91
+        },
+        {
+          "id": "store-location-extra-1",
+          "targetChunkId": 18,
+          "retrievedChunkIds": [
+            18,
+            6,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3704.21
+        },
+        {
+          "id": "study-entry-1",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            22,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3760.14
+        },
+        {
+          "id": "study-entry-2",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            15,
+            24
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4303.1
+        },
+        {
+          "id": "study-entry-3",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            22,
+            15
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3943.41
+        },
+        {
+          "id": "study-rules-1",
+          "targetChunkId": 22,
+          "retrievedChunkIds": [
+            22,
+            21,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 5207.18
+        },
+        {
+          "id": "study-rules-2",
+          "targetChunkId": 22,
+          "retrievedChunkIds": [
+            22,
+            9,
+            21
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3865.7
+        },
+        {
+          "id": "study-rules-3",
+          "targetChunkId": 22,
+          "retrievedChunkIds": [
+            22,
+            21,
+            12
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4196.14
+        },
+        {
+          "id": "study-boundary-1",
+          "targetChunkId": 23,
+          "retrievedChunkIds": [
+            23,
+            21,
+            9
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 8480.26
+        },
+        {
+          "id": "study-boundary-2",
+          "targetChunkId": 23,
+          "retrievedChunkIds": [
+            22,
+            23,
+            16
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3666.89
+        },
+        {
+          "id": "study-boundary-3",
+          "targetChunkId": 23,
+          "retrievedChunkIds": [
+            23,
+            32,
+            5
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 6193.76
+        },
+        {
+          "id": "study-hours-extra-1",
+          "targetChunkId": 21,
+          "retrievedChunkIds": [
+            21,
+            18,
+            22
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3885.22
+        },
+        {
+          "id": "sports-reservation-1",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            25,
+            26
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4308.71
+        },
+        {
+          "id": "sports-reservation-2",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            25,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3906.83
+        },
+        {
+          "id": "sports-reservation-3",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            26,
+            18
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4124.61
+        },
+        {
+          "id": "sports-equipment-1",
+          "targetChunkId": 25,
+          "retrievedChunkIds": [
+            25,
+            24,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4066.27
+        },
+        {
+          "id": "sports-equipment-2",
+          "targetChunkId": 25,
+          "retrievedChunkIds": [
+            25,
+            24,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3908.13
+        },
+        {
+          "id": "sports-equipment-3",
+          "targetChunkId": 25,
+          "retrievedChunkIds": [
+            25,
+            26,
+            24
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3790.1
+        },
+        {
+          "id": "sports-boundary-1",
+          "targetChunkId": 26,
+          "retrievedChunkIds": [
+            26,
+            24,
+            25
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4294.88
+        },
+        {
+          "id": "sports-boundary-2",
+          "targetChunkId": 26,
+          "retrievedChunkIds": [
+            26,
+            24,
+            23
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3875.76
+        },
+        {
+          "id": "sports-boundary-3",
+          "targetChunkId": 26,
+          "retrievedChunkIds": [
+            26,
+            29,
+            24
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4123.29
+        },
+        {
+          "id": "sports-hours-extra-1",
+          "targetChunkId": 24,
+          "retrievedChunkIds": [
+            24,
+            25,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4688.17
+        },
+        {
+          "id": "boardgame-entry-1",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            31,
+            29
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 5373.3
+        },
+        {
+          "id": "boardgame-entry-2",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            32,
+            29
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4389.97
+        },
+        {
+          "id": "boardgame-entry-3",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            3,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4163.19
+        },
+        {
+          "id": "boardgame-games-1",
+          "targetChunkId": 28,
+          "retrievedChunkIds": [
+            31,
+            28,
+            27
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 3583.91
+        },
+        {
+          "id": "boardgame-games-2",
+          "targetChunkId": 28,
+          "retrievedChunkIds": [
+            28,
+            31,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3675.38
+        },
+        {
+          "id": "boardgame-games-3",
+          "targetChunkId": 28,
+          "retrievedChunkIds": [
+            31,
+            28,
+            27
+          ],
+          "hitAt1": false,
+          "hitAt3": true,
+          "latencyMs": 5130.38
+        },
+        {
+          "id": "boardgame-boundary-1",
+          "targetChunkId": 29,
+          "retrievedChunkIds": [
+            29,
+            27,
+            31
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4427.66
+        },
+        {
+          "id": "boardgame-boundary-2",
+          "targetChunkId": 29,
+          "retrievedChunkIds": [
+            29,
+            32,
+            27
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4592.13
+        },
+        {
+          "id": "boardgame-boundary-3",
+          "targetChunkId": 29,
+          "retrievedChunkIds": [
+            29,
+            5,
+            32
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3808.05
+        },
+        {
+          "id": "boardgame-location-extra-1",
+          "targetChunkId": 27,
+          "retrievedChunkIds": [
+            27,
+            31,
+            28
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4284.09
+        },
+        {
+          "id": "esports-hours-1",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            18,
+            31
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4281.86
+        },
+        {
+          "id": "esports-hours-2",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            18,
+            31
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4016.48
+        },
+        {
+          "id": "esports-hours-3",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            18,
+            28
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3694.49
+        },
+        {
+          "id": "esports-boundary-1",
+          "targetChunkId": 31,
+          "retrievedChunkIds": [
+            31,
+            28,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4879.4
+        },
+        {
+          "id": "esports-boundary-2",
+          "targetChunkId": 31,
+          "retrievedChunkIds": [
+            31,
+            28,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4643.96
+        },
+        {
+          "id": "esports-boundary-3",
+          "targetChunkId": 31,
+          "retrievedChunkIds": [
+            31,
+            28,
+            30
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4067.38
+        },
+        {
+          "id": "esports-safety-1",
+          "targetChunkId": 32,
+          "retrievedChunkIds": [
+            32,
+            25,
+            28
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 6152.6
+        },
+        {
+          "id": "esports-safety-2",
+          "targetChunkId": 32,
+          "retrievedChunkIds": [
+            32,
+            18,
+            28
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3752.68
+        },
+        {
+          "id": "esports-safety-3",
+          "targetChunkId": 32,
+          "retrievedChunkIds": [
+            32,
+            29,
+            17
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 4772.55
+        },
+        {
+          "id": "esports-hours-extra-1",
+          "targetChunkId": 30,
+          "retrievedChunkIds": [
+            30,
+            18,
+            31
+          ],
+          "hitAt1": true,
+          "hitAt3": true,
+          "latencyMs": 3854.3
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Hit@K 表示标准目标知识切片是否出现在前 K 个结果中。",
+    "vector 与 keyword 使用原始问题；hybrid 使用项目已部署的查询改写、双路召回、RRF 和可选 Reranker。",
+    "本评测集基于项目内 10 份合成商家知识资料，仅代表该固定基准集，不代表线上通用检索能力。"
+  ]
+}

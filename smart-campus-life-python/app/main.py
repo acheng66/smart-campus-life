@@ -17,6 +17,7 @@ from app.api.routers import (
     comments,
     follows,
     health,
+    harness_admin,
     knowledge,
     shop_types,
     shops,
@@ -50,6 +51,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    expose_headers=["X-Request-ID", "X-Agent-Trace-Id", "X-Agent-Conversation-Id"],
 )
 image_dir = project_path(settings.upload_dir) / "blogs"
 image_dir.mkdir(parents=True, exist_ok=True)
@@ -96,6 +98,7 @@ def root() -> RedirectResponse:
 
 app.include_router(health.router)
 app.include_router(admin.router)
+app.include_router(harness_admin.router)
 if settings.agent_evaluation_enabled:
     app.include_router(agent_evaluations.router)
 app.include_router(agent.router)

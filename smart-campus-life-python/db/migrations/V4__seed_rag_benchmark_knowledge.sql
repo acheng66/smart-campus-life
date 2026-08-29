@@ -36,7 +36,7 @@ VALUES
      SHA2(CONCAT(@fixture_doc_id, ':2:一食堂打包优惠'), 256));
 INSERT INTO tb_knowledge_index_task
     (document_id, document_version, task_type, status, retry_count, next_retry_time)
-VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NOW());
+VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NULL);
 
 SET @fixture_hash = SHA2('rag-benchmark:shop-2-grill-guide:v1', 256);
 INSERT INTO tb_shop_knowledge_document
@@ -63,7 +63,7 @@ VALUES
      SHA2(CONCAT(@fixture_doc_id, ':2:北苑取餐实时'), 256));
 INSERT INTO tb_knowledge_index_task
     (document_id, document_version, task_type, status, retry_count, next_retry_time)
-VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NOW());
+VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NULL);
 
 SET @fixture_hash = SHA2('rag-benchmark:shop-4-coffee-guide:v1', 256);
 INSERT INTO tb_shop_knowledge_document
@@ -90,7 +90,7 @@ VALUES
      SHA2(CONCAT(@fixture_doc_id, ':2:咖啡角服务边界'), 256));
 INSERT INTO tb_knowledge_index_task
     (document_id, document_version, task_type, status, retry_count, next_retry_time)
-VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NOW());
+VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NULL);
 
 SET @fixture_hash = SHA2('rag-benchmark:shop-5-tea-guide:v1', 256);
 INSERT INTO tb_shop_knowledge_document
@@ -117,7 +117,7 @@ VALUES
      SHA2(CONCAT(@fixture_doc_id, ':2:奶茶过敏优惠'), 256));
 INSERT INTO tb_knowledge_index_task
     (document_id, document_version, task_type, status, retry_count, next_retry_time)
-VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NOW());
+VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NULL);
 
 SET @fixture_hash = SHA2('rag-benchmark:shop-7-print-guide:v1', 256);
 INSERT INTO tb_shop_knowledge_document
@@ -144,7 +144,7 @@ VALUES
      SHA2(CONCAT(@fixture_doc_id, ':2:文印装订价格'), 256));
 INSERT INTO tb_knowledge_index_task
     (document_id, document_version, task_type, status, retry_count, next_retry_time)
-VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NOW());
+VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NULL);
 
 SET @fixture_hash = SHA2('rag-benchmark:shop-8-store-guide:v1', 256);
 INSERT INTO tb_shop_knowledge_document
@@ -171,7 +171,7 @@ VALUES
      SHA2(CONCAT(@fixture_doc_id, ':2:便利店库存边界'), 256));
 INSERT INTO tb_knowledge_index_task
     (document_id, document_version, task_type, status, retry_count, next_retry_time)
-VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NOW());
+VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NULL);
 
 SET @fixture_hash = SHA2('rag-benchmark:shop-9-study-guide:v1', 256);
 INSERT INTO tb_shop_knowledge_document
@@ -198,7 +198,7 @@ VALUES
      SHA2(CONCAT(@fixture_doc_id, ':2:自习插座失物'), 256));
 INSERT INTO tb_knowledge_index_task
     (document_id, document_version, task_type, status, retry_count, next_retry_time)
-VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NOW());
+VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NULL);
 
 SET @fixture_hash = SHA2('rag-benchmark:shop-10-sports-guide:v1', 256);
 INSERT INTO tb_shop_knowledge_document
@@ -225,7 +225,7 @@ VALUES
      SHA2(CONCAT(@fixture_doc_id, ':2:运动馆安全课程'), 256));
 INSERT INTO tb_knowledge_index_task
     (document_id, document_version, task_type, status, retry_count, next_retry_time)
-VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NOW());
+VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NULL);
 
 SET @fixture_hash = SHA2('rag-benchmark:shop-13-boardgame-guide:v1', 256);
 INSERT INTO tb_shop_knowledge_document
@@ -252,7 +252,7 @@ VALUES
      SHA2(CONCAT(@fixture_doc_id, ':2:桌游消费活动'), 256));
 INSERT INTO tb_knowledge_index_task
     (document_id, document_version, task_type, status, retry_count, next_retry_time)
-VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NOW());
+VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NULL);
 
 SET @fixture_hash = SHA2('rag-benchmark:shop-14-esports-guide:v1', 256);
 INSERT INTO tb_shop_knowledge_document
@@ -279,7 +279,7 @@ VALUES
      SHA2(CONCAT(@fixture_doc_id, ':2:电竞预约安全'), 256));
 INSERT INTO tb_knowledge_index_task
     (document_id, document_version, task_type, status, retry_count, next_retry_time)
-VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NOW());
+VALUES (@fixture_doc_id, 1, 'UPSERT', 'PENDING', 0, NULL);
 
 COMMIT;
 

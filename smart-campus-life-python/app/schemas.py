@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
@@ -235,6 +236,12 @@ class AgentEvaluationRunRequest(BaseModel):
     categories: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     repeat: int = Field(default=1, ge=1, le=10)
+
+
+class HarnessReplayRequest(BaseModel):
+    """An admin chooses whether a read-only replay may call the configured model."""
+
+    mode: Literal["deterministic", "configured"] = "deterministic"
 
 
 class VoucherBase(BaseModel):

@@ -29,6 +29,7 @@ from app.api.routers import uploads
 from app.worker import RETRY_QUEUE, retry_count
 from app.core.agent_evaluation import grade, select_cases
 from app.core.agent_runtime import ALLOWED_TRANSITIONS, resolve_conversation_id
+from app.core.harness import ToolContext, ToolRegistry, ToolSpec
 from app.core import rag
 from app.schemas import AgentEvaluationRunRequest
 
@@ -395,7 +396,49 @@ def test_agent_conversation_id_and_workflow_state_machine_match_the_controlled_c
 def test_agent_model_tool_contract_contains_only_scoped_read_tools() -> None:
     names = {item["function"]["name"] for item in _model_tool_definitions()}
 
-    assert names == {"searchShops", "queryShopVouchers", "queryMyVouchers", "checkVoucherEligibility"}
+    assert names == {
+        "searchShops",
+        "queryShopVouchers",
+        "queryMyVouchers",
+        "checkVoucherEligibility",
+        "recommendShops",
+        "queryAvailableVouchers",
+        "retrieveKnowledge",
+    }
+
+
+def test_harness_registry_allowlists_and_validates_registered_tools() -> None:
+    registry = ToolRegistry()
+    registry.register(
+        ToolSpec(
+            "echo",
+            "只读测试工具",
+            {"type": "object", "properties": {"message": {"type": "string"}}, "required": ["message"]},
+            lambda _context, arguments: {"message": arguments["message"]},
+        )
+    )
+    context = ToolContext(user_id=1, db=None)
+
+    assert registry.execute("echo", {"message": "ok"}, context).result == {"message": "ok"}
+    assert registry.execute("echo", {"unknown": "no"}, context).status == "rejected"
+    assert registry.execute("notRegistered", {}, context).result == {"error": "工具未注册"}
+
+
+def test_harness_admin_routes_are_exposed() -> None:
+    paths = set(app.openapi()["paths"])
+
+    assert {
+        "/admin/harness/catalog",
+        "/admin/harness/runs/{trace_id}",
+        "/admin/harness/runs/{trace_id}/replay",
+    } <= paths
+
+
+def test_harness_console_is_served_without_exposing_admin_data() -> None:
+    response = TestClient(app).get("/admin/harness/console")
+
+    assert response.status_code == 200
+    assert "Agent Harness Console" in response.text
 
 
 def test_rag_enhancers_are_safe_noops_without_model_credentials(monkeypatch) -> None:

@@ -28,6 +28,9 @@ dev = ["pytest>=8.0,<9.0"]
 [tool.setuptools]
 package-dir = {"" = "smart-campus-life-python"}
 
+[tool.setuptools.package-data]
+app = ["static/*.html"]
+
 [tool.setuptools.packages.find]
 where = ["smart-campus-life-python"]
 

@@ -23,6 +23,7 @@
 - 用户资料、签到与连续签到统计（`/user/info/{id}`、`/user/sign`）
 - 笔记图片上传、删除与静态访问（`/upload/blog`、`/blogs/...`）
 - 校园助手受控工具编排、SSE 流、工作流时间线、确认领券与长期偏好记忆（`/agent`；默认无模型确定性模式）
+- Agent Harness：统一 OpenAI 兼容模型适配、显式只读工具注册、参数校验、工具执行轨迹与管理员只读回放（`/admin/harness`）
 - 助手会对已发布的商家资料进行轻量关键词检索；实时库存与活动仍以业务接口为准
 - 优惠券的兑换、找零、核销等静态规则会优先检索已审核资料；库存、领取资格和活动仍走实时业务查询
 - 商家可管理 TXT/Markdown/HTML 知识资料，管理员审核发布后才可被助手检索
@@ -32,6 +33,20 @@
 店铺详情会复用原有 Redis 键 `cache:shop:{id}`；Redis 不可用时会自动回退 MySQL。
 店铺分类列表同样复用 `cache:shop:type:v2`，缓存 30 分钟。
 笔记图片必须登录后上传；删除仅允许上传者或管理员执行。图片删除凭证在 Redis 中保留 7 天。
+
+## Agent Harness 调试
+
+Harness 不把业务写操作暴露给模型。当前注册的商户搜索、商户券、我的券、券资格、条件推荐、可领券和知识库检索工具全部为只读；领取优惠券仍必须通过原有确认令牌与业务接口完成。
+
+管理员登录后可使用以下接口查看工具目录、执行轨迹和回放：
+
+```text
+GET  /admin/harness/catalog
+GET  /admin/harness/runs/{traceId}
+POST /admin/harness/runs/{traceId}/replay
+```
+
+浏览器调试页为 `http://127.0.0.1:8082/admin/harness/console`。在页面中粘贴管理员登录令牌后可查看工具清单与 trace；默认“确定性回放”不调用模型，也不会写入用户的会话、偏好、优惠券或订单数据。
 
 ## 本地运行
 
@@ -143,3 +158,18 @@ RAG_RERANKER_MODEL=BAAI/bge-reranker-v2-m3
 ```
 
 然后从项目根目录执行 `make python-rag-run`。检索与 Java 版一致为：查询改写（可选 DeepSeek）→ 原问题与改写问题双路 pgvector/Elasticsearch 召回 → RRF 融合 → SiliconFlow `BAAI/bge-reranker-v2-m3` 二次重排。Reranker 未单独配置密钥时复用 `RAG_EMBEDDING_API_KEY`；任一增强调用失败都会保留 RRF 排序并继续服务。审核发布、替换、删除和重新索引会产生可重试的 MySQL Outbox 任务。
+
+### RAG 检索基准评测
+
+基准集位于 `benchmarks/rag_retrieval_cases.json`，包含 100 条人工标注问题；每条问题指定一个目标知识切片。评测比较单路向量、单路关键词和当前部署的 Hybrid RAG，输出 Hit@1、Hit@3 与端到端平均耗时。它只评估检索命中，不评估模型生成答案。
+
+在 RAG 服务已启动、Outbox 已完成索引后，从项目根目录运行：
+
+```bash
+docker compose --env-file .env -f smart-campus-life-python/docker-compose.dev.yml \
+  --profile rag run --rm --no-deps -v "$PWD:/workspace" rag-worker \
+  python /workspace/scripts/evaluate_rag_retrieval.py \
+  --report /workspace/smart-campus-life-python/benchmarks/rag_retrieval_report.json
+```
+
+报告会写入 `benchmarks/rag_retrieval_report.json`。该基准使用项目内的合成商家知识资料，仅能说明固定评测集上的效果；更换 Embedding、Reranker、知识库或问题集后必须重新运行，不能复用历史指标。
