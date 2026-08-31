@@ -9,15 +9,16 @@ from sqlalchemy.orm import Session
 from app.api.auth import current_user
 from app.api.result import fail, ok
 from app.core.config import get_settings, project_path
+from app.core.knowledge_parser import SUPPORTED_SUFFIXES
+from app.core.knowledge_security import KnowledgeSecurityError, validate_upload_bytes
 from app.db import get_db
-from app.models import KnowledgeIndexTask, Shop, ShopKnowledgeChunk, ShopKnowledgeDocument
+from app.models import KnowledgeIndexTask, KnowledgeParseTask, Shop, ShopKnowledgeChunk, ShopKnowledgeDocument
 from app.schemas import UserResponse
 
 router = APIRouter(tags=["knowledge management"])
 settings = get_settings()
 knowledge_root = project_path(settings.knowledge_upload_dir)
 MAX_FILE_BYTES = 10 * 1024 * 1024
-ALLOWED_SUFFIXES = {".txt", ".md", ".markdown", ".html", ".htm"}
 STATUS_TEXT = {0: "已上传", 1: "解析中", 2: "待审核", 3: "已发布", 4: "解析失败", 5: "已删除", 6: "已拒绝"}
 
 
@@ -27,6 +28,17 @@ def enqueue_index_task(db: Session, document: ShopKnowledgeDocument, task_type: 
             document_id=document.id,
             document_version=document.version,
             task_type=task_type,
+            status="PENDING",
+            retry_count=0,
+        )
+    )
+
+
+def enqueue_parse_task(db: Session, document: ShopKnowledgeDocument) -> None:
+    db.add(
+        KnowledgeParseTask(
+            document_id=document.id,
+            document_version=document.version,
             status="PENDING",
             retry_count=0,
         )
@@ -60,20 +72,6 @@ def document_dto(document: ShopKnowledgeDocument) -> dict:
     }
 
 
-def split_text(text: str, size: int = 700, overlap: int = 100) -> list[str]:
-    text = "\n".join(line.strip() for line in text.splitlines() if line.strip())
-    if not text:
-        return []
-    chunks, start = [], 0
-    while start < len(text):
-        end = min(len(text), start + size)
-        chunks.append(text[start:end])
-        if end == len(text):
-            break
-        start = end - overlap
-    return chunks
-
-
 def stored_file_path(shop_id: int, original_name: str, content: bytes) -> tuple[str, Path]:
     storage_key = f"shop-{shop_id}/{uuid4().hex}{Path(original_name).suffix.lower()}"
     path = (knowledge_root / storage_key).resolve()
@@ -98,11 +96,15 @@ async def upload_document(
     if permission_error:
         return fail(permission_error)
     original_name = Path(file.filename or "knowledge.txt").name
-    if Path(original_name).suffix.lower() not in ALLOWED_SUFFIXES:
-        return fail("基础版仅支持 TXT、Markdown 或 HTML 资料")
+    if Path(original_name).suffix.lower() not in SUPPORTED_SUFFIXES:
+        return fail("仅支持 TXT、Markdown、HTML、PDF、Word、RTF 等资料")
     content = await file.read(MAX_FILE_BYTES + 1)
     if len(content) > MAX_FILE_BYTES:
         return fail("资料不能超过 10 MB")
+    try:
+        validate_upload_bytes(content, original_name)
+    except KnowledgeSecurityError as exc:
+        return fail(str(exc))
     file_hash = sha256(content).hexdigest()
     if db.scalar(
         select(ShopKnowledgeDocument.id).where(
@@ -110,42 +112,25 @@ async def upload_document(
         )
     ):
         return fail("该店铺已上传过相同资料")
-    text = content.decode("utf-8", errors="replace")
-    chunks = split_text(text)
-    if not chunks:
-        return fail("资料中没有可解析的文本")
     storage_key, path = stored_file_path(shop_id, original_name, content)
     try:
+        document_title = (title or original_name)[:200]
         document = ShopKnowledgeDocument(
             shop_id=shop_id,
             uploader_id=user.id,
-            title=(title or original_name)[:200],
+            title=document_title,
             original_name=original_name[:255],
             storage_key=storage_key,
             mime_type=file.content_type or "text/plain",
             file_size=len(content),
             file_hash=file_hash,
             version=1,
-            status=2,
-            chunk_count=len(chunks),
+            status=1,
+            chunk_count=0,
         )
         db.add(document)
         db.flush()
-        db.add_all(
-            [
-                ShopKnowledgeChunk(
-                    document_id=document.id,
-                    shop_id=shop_id,
-                    document_version=1,
-                    chunk_no=index,
-                    title=document.title,
-                    section_title=None,
-                    content=chunk,
-                    content_hash=sha256(chunk.encode()).hexdigest(),
-                )
-                for index, chunk in enumerate(chunks)
-            ]
-        )
+        enqueue_parse_task(db, document)
         db.commit()
         db.refresh(document)
     except Exception:
@@ -171,11 +156,15 @@ async def replace_document(
     if permission_error:
         return fail(permission_error)
     original_name = Path(file.filename or "knowledge.txt").name
-    if Path(original_name).suffix.lower() not in ALLOWED_SUFFIXES:
-        return fail("基础版仅支持 TXT、Markdown 或 HTML 资料")
+    if Path(original_name).suffix.lower() not in SUPPORTED_SUFFIXES:
+        return fail("仅支持 TXT、Markdown、HTML、PDF、Word、RTF 等资料")
     content = await file.read(MAX_FILE_BYTES + 1)
     if len(content) > MAX_FILE_BYTES:
         return fail("资料不能超过 10 MB")
+    try:
+        validate_upload_bytes(content, original_name)
+    except KnowledgeSecurityError as exc:
+        return fail(str(exc))
     file_hash = sha256(content).hexdigest()
     if file_hash == document.file_hash:
         return fail("新文件内容与当前版本相同")
@@ -188,48 +177,27 @@ async def replace_document(
     )
     if duplicate:
         return fail("该店铺已上传过相同资料")
-    chunks = split_text(content.decode("utf-8", errors="replace"))
-    if not chunks:
-        return fail("资料中没有可解析的文本")
     storage_key, new_path = stored_file_path(shop_id, original_name, content)
     old_path = knowledge_root / document.storage_key
     try:
         # Hide the previously published external index while the replacement awaits review.
         enqueue_index_task(db, document, "DELETE")
         new_version = document.version + 1
+        document_title = (title or document.title)[:200]
         db.execute(delete(ShopKnowledgeChunk).where(ShopKnowledgeChunk.document_id == document_id))
-        db.execute(
-            update(ShopKnowledgeDocument)
-            .where(ShopKnowledgeDocument.id == document_id)
-            .values(
-                uploader_id=user.id,
-                title=(title or document.title)[:200],
-                original_name=original_name[:255],
-                storage_key=storage_key,
-                mime_type=file.content_type or "text/plain",
-                file_size=len(content),
-                file_hash=file_hash,
-                version=new_version,
-                status=2,
-                chunk_count=len(chunks),
-                error_message=None,
-            )
-        )
-        db.add_all(
-            [
-                ShopKnowledgeChunk(
-                    document_id=document_id,
-                    shop_id=shop_id,
-                    document_version=new_version,
-                    chunk_no=index,
-                    title=(title or document.title)[:200],
-                    section_title=None,
-                    content=chunk,
-                    content_hash=sha256(chunk.encode()).hexdigest(),
-                )
-                for index, chunk in enumerate(chunks)
-            ]
-        )
+        document.uploader_id = user.id
+        document.title = document_title
+        document.original_name = original_name[:255]
+        document.storage_key = storage_key
+        document.mime_type = file.content_type or "text/plain"
+        document.file_size = len(content)
+        document.file_hash = file_hash
+        document.version = new_version
+        document.status = 1
+        document.chunk_count = 0
+        document.error_message = None
+        db.flush()
+        enqueue_parse_task(db, document)
         db.commit()
         old_path.unlink(missing_ok=True)
         db.refresh(document)

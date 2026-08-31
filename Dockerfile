@@ -9,7 +9,11 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY smart-campus-life-python ./smart-campus-life-python
 
-RUN pip install .
+# pypdf/docx handle digital documents; Tesseract + chi_sim handles scanned PDFs.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-chi-sim \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install .
 
 EXPOSE 8082
 

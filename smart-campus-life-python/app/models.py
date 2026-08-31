@@ -202,3 +202,19 @@ class KnowledgeIndexTask(Base):
     next_retry_time: Mapped[datetime | None] = mapped_column("next_retry_time", DateTime)
     create_time: Mapped[datetime | None] = mapped_column("create_time", DateTime)
     update_time: Mapped[datetime | None] = mapped_column("update_time", DateTime)
+
+
+class KnowledgeParseTask(Base):
+    """Durable private-document parsing job; indexing starts only after approval."""
+
+    __tablename__ = "tb_knowledge_parse_task"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    document_id: Mapped[int] = mapped_column("document_id", BigInteger)
+    document_version: Mapped[int] = mapped_column("document_version", Integer)
+    status: Mapped[str] = mapped_column(String(20))
+    retry_count: Mapped[int] = mapped_column("retry_count", Integer)
+    error_message: Mapped[str | None] = mapped_column("error_message", String(500))
+    next_retry_time: Mapped[datetime | None] = mapped_column("next_retry_time", DateTime)
+    create_time: Mapped[datetime | None] = mapped_column("create_time", DateTime)
+    update_time: Mapped[datetime | None] = mapped_column("update_time", DateTime)

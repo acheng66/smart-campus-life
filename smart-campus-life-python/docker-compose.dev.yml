@@ -14,6 +14,7 @@ services:
       - ./db/migrations/V2__add_shop_owner.sql:/docker-entrypoint-initdb.d/20-shop-owner.sql:ro
       - ./db/migrations/V3__add_shop_knowledge.sql:/docker-entrypoint-initdb.d/30-shop-knowledge.sql:ro
       - ./db/migrations/V4__seed_rag_benchmark_knowledge.sql:/docker-entrypoint-initdb.d/40-rag-benchmark-knowledge.sql:ro
+      - ./db/migrations/V5__add_knowledge_parse_task.sql:/docker-entrypoint-initdb.d/50-knowledge-parse-task.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -psmart-campus --silent"]
       interval: 5s
@@ -95,6 +96,9 @@ services:
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
       UPLOAD_DIR: /data/uploads
       KNOWLEDGE_UPLOAD_DIR: /data/knowledge
+      KNOWLEDGE_TIKA_SERVER_URL: ${KNOWLEDGE_TIKA_SERVER_URL:-}
+      KNOWLEDGE_OCR_ENABLED: ${KNOWLEDGE_OCR_ENABLED:-true}
+      KNOWLEDGE_OCR_LANGUAGES: ${KNOWLEDGE_OCR_LANGUAGES:-chi_sim+eng}
       WORKER_NODE_ID: 1
       CORS_ORIGINS: http://127.0.0.1:5173,http://localhost:5173
       AGENT_AI_ENABLED: ${AGENT_AI_ENABLED:-false}
@@ -150,6 +154,25 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  knowledge-worker:
+    profiles: ["api"]
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    command: python -m app.knowledge_worker
+    environment:
+      APP_ENV: development
+      DATABASE_URL: mysql+pymysql://root:${JAVA_MYSQL_PASSWORD}@host.docker.internal:3306/smart_campus_life?charset=utf8mb4
+      KNOWLEDGE_UPLOAD_DIR: /data/knowledge
+      KNOWLEDGE_TIKA_SERVER_URL: ${KNOWLEDGE_TIKA_SERVER_URL:-}
+      KNOWLEDGE_OCR_ENABLED: ${KNOWLEDGE_OCR_ENABLED:-true}
+      KNOWLEDGE_OCR_LANGUAGES: ${KNOWLEDGE_OCR_LANGUAGES:-chi_sim+eng}
+      KNOWLEDGE_PARSE_POLL_SECONDS: ${KNOWLEDGE_PARSE_POLL_SECONDS:-2}
+      KNOWLEDGE_PARSE_MAX_RETRIES: ${KNOWLEDGE_PARSE_MAX_RETRIES:-3}
+      KNOWLEDGE_PARSE_PROCESSING_TIMEOUT_SECONDS: ${KNOWLEDGE_PARSE_PROCESSING_TIMEOUT_SECONDS:-900}
+    volumes:
+      - campus-api-data:/data
+
   rag-worker:
     profiles: ["rag"]
     build:
@@ -170,12 +193,39 @@ services:
       RAG_RERANKER_API_KEY: ${RAG_RERANKER_API_KEY:-}
       RAG_RERANKER_BASE_URL: ${RAG_RERANKER_BASE_URL:-https://api.siliconflow.cn}
       RAG_RERANKER_MODEL: ${RAG_RERANKER_MODEL:-BAAI/bge-reranker-v2-m3}
+      RAG_OUTBOX_PROCESSING_TIMEOUT_SECONDS: ${RAG_OUTBOX_PROCESSING_TIMEOUT_SECONDS:-900}
+      RAG_RECONCILE_INTERVAL_SECONDS: ${RAG_RECONCILE_INTERVAL_SECONDS:-3600}
+      RAG_RECONCILE_MAX_DOCUMENTS: ${RAG_RECONCILE_MAX_DOCUMENTS:-2000}
+      RAG_MIN_RRF_SCORE: ${RAG_MIN_RRF_SCORE:-0.016}
+      RAG_MIN_RERANK_SCORE: ${RAG_MIN_RERANK_SCORE:-0.25}
       AGENT_MEMORY_PERSISTENCE_ENABLED: ${AGENT_MEMORY_PERSISTENCE_ENABLED:-false}
       AGENT_MEMORY_DATABASE_URL: postgresql://smart_campus_ai:${JAVA_RAG_POSTGRES_PASSWORD}@postgres:5432/smart_campus_ai
     depends_on:
       postgres:
         condition: service_healthy
       elasticsearch:
+        condition: service_healthy
+
+  memory-worker:
+    profiles: ["rag"]
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    command: python -m app.memory_worker
+    environment:
+      REDIS_URL: redis://redis:6379/6
+      AGENT_AI_ENABLED: ${AGENT_AI_ENABLED:-false}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-v4-flash}
+      AGENT_MEMORY_PERSISTENCE_ENABLED: ${AGENT_MEMORY_PERSISTENCE_ENABLED:-false}
+      AGENT_MEMORY_DATABASE_URL: postgresql://smart_campus_ai:${JAVA_RAG_POSTGRES_PASSWORD}@postgres:5432/smart_campus_ai
+      AGENT_MEMORY_SCHEMA_NAME: ${AGENT_MEMORY_SCHEMA_NAME:-public}
+      AGENT_MEMORY_SUMMARY_POLL_SECONDS: ${AGENT_MEMORY_SUMMARY_POLL_SECONDS:-3}
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
         condition: service_healthy
 
 volumes:

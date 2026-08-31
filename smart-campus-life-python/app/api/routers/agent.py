@@ -25,6 +25,7 @@ from app.core.agent_runtime import (
     transition as transition_workflow,
 )
 from app.core.config import get_settings
+from app.core.context_compression import compress_knowledge_context
 from app.core.harness import OpenAICompatibleToolModel, ToolContext, ToolRegistry, ToolSpec
 from app.core.rag import hybrid_search, is_configured as rag_is_configured
 from app.db import get_db
@@ -362,10 +363,30 @@ def _is_voucher_rule_query(message: str) -> bool:
     )
 
 
-def _knowledge_cards(message: str, db: Session, recent_context: str = "无") -> tuple[str, list[dict]] | None:
+def _knowledge_citation(row: dict | ShopKnowledgeChunk) -> dict:
+    if isinstance(row, ShopKnowledgeChunk):
+        document_id, version, chunk_id, section = row.document_id, row.document_version, row.id, row.section_title
+    else:
+        document_id = row.get("document_id", row.get("documentId"))
+        version = row.get("document_version", row.get("documentVersion"))
+        chunk_id = row.get("chunk_id", row.get("chunkId"))
+        section = row.get("section_title", row.get("sectionTitle"))
+    page_match = re.search(r"第\s*(\d+)\s*页", str(section or ""))
+    return {
+        "documentId": int(document_id),
+        "documentVersion": int(version),
+        "chunkId": int(chunk_id),
+        "sectionTitle": section,
+        "page": int(page_match.group(1)) if page_match else None,
+    }
+
+
+def _knowledge_cards(
+    message: str, db: Session, recent_context: str = "无", shop_id: int | None = None
+) -> tuple[str, list[dict]] | None:
     if rag_is_configured():
         try:
-            external = hybrid_search(message, recent_context=recent_context)
+            external = hybrid_search(message, recent_context=recent_context, shop_id=shop_id)
         except Exception:
             # External indexes are an enhancement; published MySQL chunks remain the safe fallback.
             external = []
@@ -378,7 +399,8 @@ def _knowledge_cards(message: str, db: Session, recent_context: str = "无") -> 
                     "description": (f"{row.get('section_title', row.get('sectionTitle'))}："
                     if row.get("section_title", row.get("sectionTitle"))
                     else "")
-                    + row["content"][:240],
+                    + compress_knowledge_context(message, row["content"], max_chars=settings.rag_card_context_chars),
+                    "citation": _knowledge_citation(row),
                 }
                 for row in external
             ]
@@ -389,29 +411,38 @@ def _knowledge_cards(message: str, db: Session, recent_context: str = "无") -> 
     try:
         clauses = [ShopKnowledgeChunk.content.like(f"%{term}%") for term in terms]
         clauses.extend(ShopKnowledgeChunk.title.like(f"%{term}%") for term in terms)
-        rows = db.execute(
+        statement = (
             select(ShopKnowledgeChunk, ShopKnowledgeDocument.title)
             .join(ShopKnowledgeDocument, ShopKnowledgeDocument.id == ShopKnowledgeChunk.document_id)
             .where(ShopKnowledgeDocument.status == 3, or_(*clauses))
-            .limit(12)
-        ).all()
+        )
+        if shop_id is not None:
+            statement = statement.where(ShopKnowledgeChunk.shop_id == shop_id)
+        rows = db.execute(statement.limit(12)).all()
     except SQLAlchemyError:
         return None
     if not rows:
         return None
-    scored = sorted(
-        rows,
-        key=lambda row: sum(term in f"{row[0].title or ''}{row[0].content}" for term in terms),
+    scored_with_score = sorted(
+        [
+            (sum(term in f"{row[0].title or ''}{row[0].content}" for term in terms), row)
+            for row in rows
+        ],
+        key=lambda item: item[0],
         reverse=True,
     )[:3]
+    if not scored_with_score or scored_with_score[0][0] < max(1, min(2, len(terms) // 3)):
+        return None
     cards = [
         {
             "type": "shop-knowledge",
             "shopId": chunk.shop_id,
             "title": title or chunk.title or "商家资料",
-            "description": (f"{chunk.section_title}：" if chunk.section_title else "") + chunk.content[:240],
+            "description": (f"{chunk.section_title}：" if chunk.section_title else "")
+            + compress_knowledge_context(message, chunk.content, max_chars=settings.rag_card_context_chars),
+            "citation": _knowledge_citation(chunk),
         }
-        for chunk, title in scored
+        for _, (chunk, title) in scored_with_score
     ]
     return "找到了与问题相关的商家资料，实时库存和活动请以优惠券卡片为准。", cards
 
@@ -471,9 +502,15 @@ def _harness_registry() -> ToolRegistry:
         answer, cards = _voucher_cards(context.message, context.user_id, context.db)
         return {"answer": answer, "cards": cards}
 
-    def knowledge(context: ToolContext, _: dict) -> dict:
-        result = _knowledge_cards(context.message, context.db, context.conversation_context)
-        return {"found": bool(result), "answer": result[0] if result else "", "cards": result[1] if result else []}
+    def knowledge(context: ToolContext, arguments: dict) -> dict:
+        raw_shop_id = arguments.get("shopId")
+        shop_id = int(raw_shop_id) if raw_shop_id is not None else None
+        result = _knowledge_cards(context.message, context.db, context.conversation_context, shop_id)
+        return {
+            "found": bool(result),
+            "answer": result[0] if result else "未找到足够可靠的已审核资料，无法据此回答。",
+            "cards": result[1] if result else [],
+        }
 
     registry.register(ToolSpec("searchShops", "按关键词查询校园商户候选，只读。", {"type": "object", "properties": {"keyword": {"type": "string"}}, "required": []}, search_shops))
     registry.register(ToolSpec("queryShopVouchers", "查询指定商户已上架优惠券，只读。", {"type": "object", "properties": {"shopId": {"type": "integer"}}, "required": ["shopId"]}, shop_vouchers))
@@ -481,7 +518,7 @@ def _harness_registry() -> ToolRegistry:
     registry.register(ToolSpec("checkVoucherEligibility", "查询当前用户对指定券的领取情况、状态和秒杀库存，只读。", {"type": "object", "properties": {"voucherId": {"type": "integer"}}, "required": ["voucherId"]}, eligibility))
     registry.register(ToolSpec("recommendShops", "按用户明确条件筛选校园商户并生成卡片，只读。", {"type": "object", "properties": {}}, recommend_shops))
     registry.register(ToolSpec("queryAvailableVouchers", "查询当前问题相关的可领取券并生成卡片，只读。", {"type": "object", "properties": {}}, available_vouchers))
-    registry.register(ToolSpec("retrieveKnowledge", "检索已审核商家知识资料，只读。", {"type": "object", "properties": {}}, knowledge))
+    registry.register(ToolSpec("retrieveKnowledge", "检索已审核商家知识资料；可按商户 ID 过滤，只读。", {"type": "object", "properties": {"shopId": {"type": "integer"}}}, knowledge))
     return registry
 
 
@@ -560,10 +597,13 @@ def _chat(
         context = recent_context(redis_client, user.id, conversation_id, trace_id) if persist_conversation else "无"
     except RedisError:
         pass
-    if context == "无" and persist_conversation:
+    if persist_conversation:
         try:
-            persisted = [item for item in agent_memory.recent_messages(user.id, conversation_id) if item["traceId"] != trace_id]
-            context = "\n".join(f"[{item['role']}] {item['content'][:800]}" for item in persisted)[-6000:] or "无"
+            durable_context = agent_memory.persistent_context(user.id, conversation_id, trace_id)
+            # Redis is the fast tail; PostgreSQL adds the rolling summary. If Redis
+            # has expired, the durable raw tail becomes the complete fallback.
+            context = ((durable_context.split("[最近原始对话]")[0] if context != "无" else durable_context) +
+                       ("\n[Redis 最近对话]\n" + context if context != "无" else ""))[-6000:] or "无"
         except Exception:
             pass
     progress("CONTEXT_READY", "CONTEXT_READY", "上下文准备完成")
@@ -592,8 +632,9 @@ def _chat(
 
     tool_calls: list[str]
     presentation = "NONE"
-    if _is_voucher_rule_query(message) and (knowledge := invoke_tool("retrieveKnowledge")) and knowledge.get("found"):
-        # Published policy text is authoritative for static rules; live stock and eligibility remain tools.
+    if _is_voucher_rule_query(message):
+        knowledge = invoke_tool("retrieveKnowledge")
+        # Published policy text is authoritative; low-confidence retrieval explicitly refuses to answer.
         answer, cards = knowledge["answer"], knowledge["cards"]
         tool_calls = ["retrieveKnowledge"]
     elif intent == "ELIGIBILITY_CHECK":
@@ -613,7 +654,8 @@ def _chat(
         result = invoke_tool("queryAvailableVouchers")
         answer, cards = result.get("answer", "暂时没有可领取的优惠券。"), result.get("cards", [])
         tool_calls, presentation = ["searchShops", "queryShopVouchers", "presentVoucherResults"], "VOUCHER"
-    elif intent == "GENERAL" and (knowledge := invoke_tool("retrieveKnowledge")) and knowledge.get("found"):
+    elif intent == "GENERAL":
+        knowledge = invoke_tool("retrieveKnowledge")
         answer, cards = knowledge["answer"], knowledge["cards"]
         tool_calls = ["retrieveKnowledge"]
     else:
@@ -666,7 +708,7 @@ def _chat(
         try:
             agent_memory.append_message(user.id, conversation_id, trace_id, "user", message)
             agent_memory.append_message(user.id, conversation_id, trace_id, "assistant", answer)
-            agent_memory.summarize_if_needed(user.id, conversation_id)
+            agent_memory.enqueue_summary(user.id, conversation_id)
         except Exception:
             pass
     return {

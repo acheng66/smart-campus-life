@@ -26,7 +26,7 @@
 - Agent Harness：统一 OpenAI 兼容模型适配、显式只读工具注册、参数校验、工具执行轨迹与管理员只读回放（`/admin/harness`）
 - 助手会对已发布的商家资料进行轻量关键词检索；实时库存与活动仍以业务接口为准
 - 优惠券的兑换、找零、核销等静态规则会优先检索已审核资料；库存、领取资格和活动仍走实时业务查询
-- 商家可管理 TXT/Markdown/HTML 知识资料，管理员审核发布后才可被助手检索
+- 商家可管理 TXT/Markdown/HTML/PDF/Word/RTF 知识资料；上传后由独立解析 Worker 提取章节、段落与页码结构，扫描版 PDF 自动 OCR，管理员审核发布后才可被助手检索
 - 启用 RAG 后，审核/重建操作会写入 MySQL Outbox；独立 worker 将切片异步写入 pgvector 与 Elasticsearch，并以语义 + BM25 融合检索
 
 这些接口沿用 Java 项目的 `{ success, errorMsg, data, total }` 返回格式，以降低前端切换成本。
@@ -113,8 +113,7 @@ Compose 创建的数据库和缓存数据卷。
 ## 后续增强
 
 1. 秒杀死信订单的管理/人工补偿入口与缓存修复任务；
-2. PDF/Word 等更多知识文档格式解析；
-3. Agent Golden Dataset 的持续扩展与 CI 门禁。
+2. Agent Golden Dataset 的持续扩展与 CI 门禁。
 
 验证码会保存到 Redis（默认 `localhost:6379` 的第 6 号库），开发环境会将验证码输出到服务端日志。
 同一手机号 60 秒内只能请求一次。生产环境必须替换为短信服务商，且不会记录验证码。
@@ -126,20 +125,21 @@ Compose 创建的数据库和缓存数据卷。
 
 助手默认是安全的确定性查询模式。需要接入 DeepSeek 等 OpenAI 兼容模型时，在 `.env` 设置
 `AGENT_AI_ENABLED=true`、`DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL` 和 `DEEPSEEK_MODEL`。模型可以从
-`searchShops`、`queryShopVouchers`、`queryMyVouchers`、`checkVoucherEligibility` 四个只读工具中规划查询；
+7 个只读业务工具中规划查询；
 业务卡片、库存判断与领券确认仍完全由 Python 服务控制。模型不可调用写工具，超时、异常或不安全输出会自动回退到确定性链路。
 
 ### 可选持久化 Agent 记忆
 
-默认 Redis 保存最近 16 条会话消息，并保留 24 小时。启用 RAG Docker profile 后，可以同时把会话与明确偏好以 append-only 方式保存到 PostgreSQL；Redis 缓存过期时会自动恢复最近上下文：
+默认 Redis 保存最近 16 条会话消息，并保留 24 小时。启用 RAG Docker profile 后，会话与明确偏好会 append-only 保存到 PostgreSQL；每次对话只写入一个去重的摘要任务，`memory-worker` 在后台使用 LLM 做增量摘要（模型未配置时采用确定性降级）。摘要使用 `(created_at, message_id)` 复合游标推进，保留 4 条重叠消息，并通过 Redis 分布式锁防止多 Worker 重复压缩。Redis 缓存过期时会自动恢复“最新摘要 + 最近原始消息”的上下文：
 
 ```env
 AGENT_MEMORY_PERSISTENCE_ENABLED=true
 AGENT_MEMORY_DATABASE_URL=postgresql://rag:rag@localhost:5433/smart_campus_rag
 AGENT_MEMORY_SCHEMA_NAME=public
+AGENT_MEMORY_SUMMARY_POLL_SECONDS=3
 ```
 
-服务会自动创建 `agent_conversation`、`agent_message`、`agent_conversation_summary` 和 `agent_user_memory` 表。工作流快照保留 7 天；服务重启后，超过 30 分钟仍未结束的工作流会被标记为失败，绝不自动重放可能过期的业务请求。
+服务会自动创建 `agent_conversation`、`agent_message`、`agent_conversation_summary`、`agent_summary_task` 和 `agent_user_memory` 表。`make python-rag-run` 会同时启动 `memory-worker`。工作流快照保留 7 天；服务重启后，超过 30 分钟仍未结束的工作流会被标记为失败，绝不自动重放可能过期的业务请求。
 
 ### 可选完整混合 RAG
 
@@ -158,6 +158,35 @@ RAG_RERANKER_MODEL=BAAI/bge-reranker-v2-m3
 ```
 
 然后从项目根目录执行 `make python-rag-run`。检索与 Java 版一致为：查询改写（可选 DeepSeek）→ 原问题与改写问题双路 pgvector/Elasticsearch 召回 → RRF 融合 → SiliconFlow `BAAI/bge-reranker-v2-m3` 二次重排。Reranker 未单独配置密钥时复用 `RAG_EMBEDDING_API_KEY`；任一增强调用失败都会保留 RRF 排序并继续服务。审核发布、替换、删除和重新索引会产生可重试的 MySQL Outbox 任务。
+
+### 知识文档解析与 OCR
+
+知识资料上传时只落盘、写入 MySQL 文档记录和解析 Outbox，接口立即返回“解析中”；独立 `knowledge-worker` 完成解析、OCR 与结构化切片，成功后才变为“待审核”。原文件保存在私有目录，结构化切片是 MySQL 事实源，随后仍按既有审核与 RAG Outbox 流程索引。支持：
+
+- TXT、Markdown、HTML：保留 Markdown/HTML 标题与自然段；HTML 会排除 `script`、`style` 内容；
+- DOCX：识别 Word 标题样式、段落和表格行；
+- PDF：按页提取文字。某页文字少于 20 字时，自动将该页渲染为图片并用 Tesseract `chi_sim+eng` OCR；
+- DOC/RTF、损坏或无法由本地解析器处理的文件：可选转发至 Apache Tika Server。
+
+切片以“章节 → 段落”为边界，默认最多 900 字符，并保留前一个自然段作为重叠；章节标题写入 `section_title`，由向量索引和 BM25 索引分别参与召回。普通 TXT 等无标题资料会使用“字段标签 → 文档标题”的规则自动补齐 `section_title`，不会留下空元数据。Docker API 与解析 Worker 镜像已安装 Tesseract 与简体中文语言包。若在本机直接运行，需要自行安装 Tesseract（macOS 可执行 `brew install tesseract tesseract-lang`）。
+
+Tika 默认不启动，也不是 PDF/DOCX 所必需。若需要旧版 `.doc`、RTF 或额外格式支持，运行自己的 Tika Server 后在 `.env` 配置：
+
+```env
+KNOWLEDGE_TIKA_SERVER_URL=http://127.0.0.1:9998
+```
+
+解析任务默认 2 秒轮询、最多重试 3 次；卡死超过 15 分钟会回收重试，最终失败的文档标记为“解析失败”。
+
+### 检索过滤、压缩与任务恢复
+
+- `hybrid_search(..., shop_id=商户ID)` 会同时向 pgvector SQL 与 Elasticsearch `term shopId` 过滤，避免跨商户资料混入结果；Harness 的 `retrieveKnowledge` 工具也接受可选 `shopId`。
+- 检索卡片不再直接截断前 240 字，而是经独立的确定性 Context Compression 模块按问题命中句抽取，保持原文顺序且不生成新事实；仍受 `RAG_CARD_CONTEXT_CHARS=240` 上限保护。
+- RAG 索引 Worker 会扫描超过 `RAG_OUTBOX_PROCESSING_TIMEOUT_SECONDS=900` 的 `PROCESSING` 任务，将其回收为可重试状态；达到最大重试次数后标记失败，避免任务因 Worker 崩溃永久卡死。
+- 每小时执行一次 MySQL 已发布切片与 pgvector / Elasticsearch 的按“文档 ID + 版本 + 切片数”对账；不一致会写入幂等 UPSERT/DELETE Outbox 任务。旧版本任务只影响对应版本，不能删除新版本索引。
+- Hybrid 检索要求 `RAG_MIN_RRF_SCORE`，Reranker 生效时还要求 `RAG_MIN_RERANK_SCORE`；不满足阈值时返回“未找到足够可靠资料”，不使用弱相关片段生成回答。
+- 上传阶段校验 PDF/DOCX/DOC/RTF 的真实文件签名、UTF-8 文本编码和 DOCX 压缩异常；解析后会隔离包含典型提示注入语句的内容，避免其进入索引和模型上下文。
+- 知识卡片返回 `citation`：包含 `documentId`、`documentVersion`、`chunkId`、`sectionTitle`，PDF 还会提供 `page`，便于前端跳转和管理员审计。
 
 ### RAG 检索基准评测
 

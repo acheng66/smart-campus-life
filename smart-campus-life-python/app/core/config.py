@@ -35,10 +35,27 @@ class Settings(BaseSettings):
     rag_reranker_model: str = "BAAI/bge-reranker-v2-m3"
     rag_outbox_poll_seconds: int = 5
     rag_outbox_max_retries: int = 5
+    rag_outbox_processing_timeout_seconds: int = 900
+    rag_reconcile_interval_seconds: int = 3600
+    rag_reconcile_max_documents: int = 2000
+    rag_min_rrf_score: float = 0.016
+    rag_min_rerank_score: float = 0.25
+    knowledge_parse_poll_seconds: int = 2
+    knowledge_parse_max_retries: int = 3
+    knowledge_parse_processing_timeout_seconds: int = 900
     agent_evaluation_enabled: bool = False
     agent_evaluation_max_trials: int = 20
     upload_dir: str = "./.data/uploads"
     knowledge_upload_dir: str = "./.data/knowledge"
+    # Optional Apache Tika endpoint for legacy Office/RTF and parser fallback.
+    knowledge_tika_server_url: str = ""
+    knowledge_ocr_enabled: bool = True
+    knowledge_ocr_languages: str = "chi_sim+eng"
+    knowledge_ocr_min_chars_per_page: int = 20
+    knowledge_ocr_dpi: int = 200
+    knowledge_chunk_max_chars: int = 900
+    knowledge_chunk_overlap_paragraphs: int = 1
+    rag_card_context_chars: int = 240
     worker_node_id: int = 1
     cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
     agent_ai_enabled: bool = False
@@ -50,6 +67,14 @@ class Settings(BaseSettings):
     agent_memory_database_url: str = "postgresql://rag:rag@localhost:5433/smart_campus_rag"
     agent_memory_schema_name: str = "public"
     agent_memory_initialize_schema: bool = True
+    agent_memory_recent_window: int = 16
+    agent_memory_context_max_chars: int = 6000
+    agent_memory_summary_max_chars: int = 1200
+    agent_memory_summary_min_messages: int = 4
+    agent_memory_summary_overlap_messages: int = 4
+    agent_memory_summary_poll_seconds: int = 3
+    agent_memory_summary_max_retries: int = 3
+    agent_memory_summary_processing_timeout_seconds: int = 120
     sql_echo: bool = False
 
     # Resolve relative to the Python project, so root-level and subdirectory commands agree.

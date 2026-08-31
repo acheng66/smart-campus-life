@@ -4,20 +4,99 @@ import logging
 import time
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.core.config import get_settings
-from app.core.rag import delete_document, is_configured, replace_document
+from app.core.rag import delete_document, index_inventory, is_configured, replace_document
 from app.db import SessionLocal
-from app.models import KnowledgeIndexTask, ShopKnowledgeChunk
+from app.models import KnowledgeIndexTask, ShopKnowledgeChunk, ShopKnowledgeDocument
 
 logger = logging.getLogger("smart-campus-life.rag-worker")
 settings = get_settings()
 
 
+def _enqueue_reconciliation_task(db, document_id: int, document_version: int, task_type: str) -> None:
+    active = db.scalar(
+        select(KnowledgeIndexTask.id).where(
+            KnowledgeIndexTask.document_id == document_id,
+            KnowledgeIndexTask.document_version == document_version,
+            KnowledgeIndexTask.task_type == task_type,
+            KnowledgeIndexTask.status.in_(("PENDING", "PROCESSING")),
+        )
+    )
+    if active is None:
+        db.add(
+            KnowledgeIndexTask(
+                document_id=document_id,
+                document_version=document_version,
+                task_type=task_type,
+                status="PENDING",
+                retry_count=0,
+            )
+        )
+
+
+def reconcile_once() -> dict[str, int]:
+    """Compare MySQL source chunks with both external indexes and enqueue repairs."""
+    db = SessionLocal()
+    try:
+        source_rows = db.execute(
+            select(
+                ShopKnowledgeDocument.id,
+                ShopKnowledgeDocument.version,
+                func.count(ShopKnowledgeChunk.id),
+            )
+            .join(ShopKnowledgeChunk, ShopKnowledgeChunk.document_id == ShopKnowledgeDocument.id)
+            .where(
+                ShopKnowledgeDocument.status == 3,
+                ShopKnowledgeChunk.document_version == ShopKnowledgeDocument.version,
+            )
+            .group_by(ShopKnowledgeDocument.id, ShopKnowledgeDocument.version)
+        ).all()
+        source = {(int(doc_id), int(version)): int(count) for doc_id, version, count in source_rows}
+        postgres, elastic = index_inventory()
+        repairs = 0
+        for key, expected_count in source.items():
+            if postgres.get(key) != expected_count or elastic.get(key) != expected_count:
+                _enqueue_reconciliation_task(db, key[0], key[1], "UPSERT")
+                repairs += 1
+        for document_id, document_version in (set(postgres) | set(elastic)) - set(source):
+            _enqueue_reconciliation_task(db, document_id, document_version, "DELETE")
+            repairs += 1
+        db.commit()
+        result = {"source": len(source), "postgres": len(postgres), "elasticsearch": len(elastic), "repairs": repairs}
+        if repairs:
+            logger.warning("RAG index reconciliation enqueued repairs: %s", result)
+        return result
+    finally:
+        db.close()
+
+
+def recover_stale_processing_tasks(db) -> int:
+    """Return abandoned PROCESSING tasks to the retry state after a worker crash."""
+    cutoff = datetime.now() - timedelta(seconds=settings.rag_outbox_processing_timeout_seconds)
+    tasks = db.scalars(
+        select(KnowledgeIndexTask)
+        .where(KnowledgeIndexTask.status == "PROCESSING", KnowledgeIndexTask.update_time < cutoff)
+        .with_for_update(skip_locked=True)
+    ).all()
+    for task in tasks:
+        retries = task.retry_count + 1
+        exhausted = retries >= settings.rag_outbox_max_retries
+        task.retry_count = retries
+        task.status = "FAILED" if exhausted else "PENDING"
+        task.error_message = "索引任务处理超时，已回收"[:500]
+        task.next_retry_time = None if exhausted else datetime.now()
+    if tasks:
+        db.commit()
+        logger.warning("recovered %s stale RAG index task(s)", len(tasks))
+    return len(tasks)
+
+
 def process_once() -> bool:
     db = SessionLocal()
     try:
+        recover_stale_processing_tasks(db)
         task = db.scalar(
             select(KnowledgeIndexTask)
             .where(
@@ -31,12 +110,24 @@ def process_once() -> bool:
         )
         if task is None:
             return False
+        task_id = task.id
         task.status = "PROCESSING"
         db.commit()
         try:
+            task = db.get(KnowledgeIndexTask, task_id)
+            if task is None:
+                return True
             if task.task_type == "DELETE":
-                delete_document(task.document_id)
+                # A delayed delete may only remove the version it was created for.
+                delete_document(task.document_id, task.document_version)
             else:
+                document = db.get(ShopKnowledgeDocument, task.document_id)
+                if document is None or document.status != 3 or document.version != task.document_version:
+                    task.status = "DONE"
+                    task.error_message = "索引任务版本已过期，跳过执行"
+                    task.next_retry_time = None
+                    db.commit()
+                    return True
                 chunks = db.scalars(
                     select(ShopKnowledgeChunk).where(
                         ShopKnowledgeChunk.document_id == task.document_id,
@@ -45,6 +136,7 @@ def process_once() -> bool:
                 ).all()
                 replace_document(
                     task.document_id,
+                    task.document_version,
                     [
                         {
                             "id": chunk.id,
@@ -58,10 +150,17 @@ def process_once() -> bool:
                         for chunk in chunks
                     ],
                 )
-            db.execute(update(KnowledgeIndexTask).where(KnowledgeIndexTask.id == task.id).values(status="DONE"))
+            db.execute(
+                update(KnowledgeIndexTask)
+                .where(KnowledgeIndexTask.id == task.id)
+                .values(status="DONE", error_message=None, next_retry_time=None)
+            )
             db.commit()
         except Exception as error:
             db.rollback()
+            task = db.get(KnowledgeIndexTask, task_id)
+            if task is None:
+                raise
             retries = task.retry_count + 1
             status = "FAILED" if retries >= settings.rag_outbox_max_retries else "PENDING"
             db.execute(
@@ -77,7 +176,7 @@ def process_once() -> bool:
                 )
             )
             db.commit()
-            logger.exception("RAG index task id=%s failed", task.id)
+            logger.exception("RAG index task id=%s failed", task_id)
         return True
     finally:
         db.close()
@@ -86,7 +185,15 @@ def process_once() -> bool:
 def run() -> None:
     if not is_configured():
         raise RuntimeError("RAG 未启用或未配置 RAG_EMBEDDING_API_KEY")
+    next_reconcile_at = 0.0
     while True:
+        now = time.monotonic()
+        if now >= next_reconcile_at:
+            try:
+                reconcile_once()
+            except Exception:
+                logger.exception("RAG index reconciliation failed")
+            next_reconcile_at = now + settings.rag_reconcile_interval_seconds
         if not process_once():
             time.sleep(settings.rag_outbox_poll_seconds)
 
