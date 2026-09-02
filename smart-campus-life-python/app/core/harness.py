@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 import httpx
 
@@ -138,6 +138,7 @@ class ModelRun:
     answer: str
     tool_executions: list[ToolExecution] = field(default_factory=list)
     model_provider: str = "deterministic"
+    fallback_used: bool = False
 
 
 class OpenAICompatibleToolModel:
@@ -169,6 +170,37 @@ class OpenAICompatibleToolModel:
         except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
             return None
 
+    def stream_text(self, prompt: str, temperature: float = 0.1, timeout: float = 20.0) -> Iterator[str]:
+        """Yield OpenAI-compatible Chat Completions deltas as the provider emits them."""
+        if not self.available:
+            return
+        try:
+            with httpx.stream(
+                "POST",
+                f"{self.base_url}/chat/completions",
+                headers={"Authorization": f"Bearer {self.api_key}"},
+                json={
+                    "model": self.model,
+                    "temperature": temperature,
+                    "stream": True,
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+                timeout=timeout,
+            ) as response:
+                response.raise_for_status()
+                for line in response.iter_lines():
+                    if not line or not line.startswith("data:"):
+                        continue
+                    payload = line[5:].strip()
+                    if payload == "[DONE]":
+                        break
+                    data = json.loads(payload)
+                    delta = data["choices"][0].get("delta", {}).get("content")
+                    if delta:
+                        yield str(delta)
+        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError):
+            return
+
     def run(
         self,
         *,
@@ -180,7 +212,7 @@ class OpenAICompatibleToolModel:
         max_turns: int = 4,
     ) -> ModelRun:
         if not self.available:
-            return ModelRun(fallback)
+            return ModelRun(fallback, fallback_used=True)
         messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": message}]
         executed: list[ToolExecution] = []
         try:
@@ -206,7 +238,7 @@ class OpenAICompatibleToolModel:
                         phrase in answer for phrase in ("已经领取成功", "下单成功", "已为你领取")
                     ):
                         return ModelRun(answer.replace("#", "").replace("*", "").strip(), executed, "openai-compatible")
-                    return ModelRun(fallback, executed, "openai-compatible")
+                    return ModelRun(fallback, executed, "openai-compatible", True)
                 messages.append({"role": "assistant", "content": choice.get("content") or "", "tool_calls": tool_calls})
                 for call in tool_calls:
                     name = str(call.get("function", {}).get("name", ""))
@@ -224,5 +256,5 @@ class OpenAICompatibleToolModel:
                         }
                     )
         except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
-            return ModelRun(fallback, executed, "openai-compatible")
-        return ModelRun(fallback, executed, "openai-compatible")
+            return ModelRun(fallback, executed, "openai-compatible", True)
+        return ModelRun(fallback, executed, "openai-compatible", True)

@@ -7,9 +7,9 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select, update
 
 from app.core.config import get_settings
-from app.core.rag import delete_document, index_inventory, is_configured, replace_document
+from app.core.rag import delete_document, index_inventory, is_configured, metadata_backfill_needed, replace_document, sync_shop_catalog
 from app.db import SessionLocal
-from app.models import KnowledgeIndexTask, ShopKnowledgeChunk, ShopKnowledgeDocument
+from app.models import KnowledgeIndexTask, Shop, ShopKnowledgeChunk, ShopKnowledgeDocument, ShopType, Voucher
 
 logger = logging.getLogger("smart-campus-life.rag-worker")
 settings = get_settings()
@@ -56,18 +56,40 @@ def reconcile_once() -> dict[str, int]:
         source = {(int(doc_id), int(version)): int(count) for doc_id, version, count in source_rows}
         postgres, elastic = index_inventory()
         repairs = 0
+        needs_metadata_backfill = metadata_backfill_needed()
         for key, expected_count in source.items():
-            if postgres.get(key) != expected_count or elastic.get(key) != expected_count:
+            if needs_metadata_backfill or postgres.get(key) != expected_count or elastic.get(key) != expected_count:
                 _enqueue_reconciliation_task(db, key[0], key[1], "UPSERT")
                 repairs += 1
         for document_id, document_version in (set(postgres) | set(elastic)) - set(source):
             _enqueue_reconciliation_task(db, document_id, document_version, "DELETE")
             repairs += 1
         db.commit()
-        result = {"source": len(source), "postgres": len(postgres), "elasticsearch": len(elastic), "repairs": repairs}
+        result = {"source": len(source), "postgres": len(postgres), "elasticsearch": len(elastic), "metadataBackfill": int(needs_metadata_backfill), "repairs": repairs}
         if repairs:
             logger.warning("RAG index reconciliation enqueued repairs: %s", result)
         return result
+    finally:
+        db.close()
+
+
+def sync_shop_catalog_once() -> dict[str, int]:
+    """Build semantic merchant profiles from MySQL; availability is rechecked at query time."""
+    db = SessionLocal()
+    try:
+        type_names = {item.id: item.name or "" for item in db.scalars(select(ShopType)).all()}
+        vouchers_by_shop: dict[int, int] = {}
+        for voucher in db.scalars(select(Voucher).where(Voucher.status == 1)).all():
+            vouchers_by_shop[voucher.shop_id] = vouchers_by_shop.get(voucher.shop_id, 0) + 1
+        rows = []
+        for shop in db.scalars(select(Shop)).all():
+            price = (shop.avg_price or 0) / 100 if (shop.avg_price or 0) >= 100 else (shop.avg_price or 0)
+            score = (shop.score or 0) / 10
+            tags = "有上架优惠券" if vouchers_by_shop.get(shop.id) else ""
+            rows.append({"id": shop.id, "name": shop.name, "type_name": type_names.get(shop.type_id, ""),
+                         "area": shop.area or shop.address or "", "avg_price_yuan": price, "score": score,
+                         "x": shop.x, "y": shop.y, "tags": tags})
+        return sync_shop_catalog(rows)
     finally:
         db.close()
 
@@ -140,6 +162,11 @@ def process_once() -> bool:
                     [
                         {
                             "id": chunk.id,
+                            "physical_id": f"knowledge:{chunk.id}",
+                            "business_id": document.business_id or f"document:{document.id}",
+                            "kind": document.kind,
+                            "voucher_type": document.voucher_type,
+                            "status": "PUBLISHED",
                             "document_id": chunk.document_id,
                             "document_version": chunk.document_version,
                             "shop_id": chunk.shop_id,
@@ -186,6 +213,7 @@ def run() -> None:
     if not is_configured():
         raise RuntimeError("RAG 未启用或未配置 RAG_EMBEDDING_API_KEY")
     next_reconcile_at = 0.0
+    next_shop_sync_at = 0.0
     while True:
         now = time.monotonic()
         if now >= next_reconcile_at:
@@ -194,6 +222,13 @@ def run() -> None:
             except Exception:
                 logger.exception("RAG index reconciliation failed")
             next_reconcile_at = now + settings.rag_reconcile_interval_seconds
+        if now >= next_shop_sync_at:
+            try:
+                result = sync_shop_catalog_once()
+                logger.info("merchant search catalog synced: %s", result)
+            except Exception:
+                logger.exception("merchant search catalog sync failed")
+            next_shop_sync_at = now + settings.rag_shop_sync_interval_seconds
         if not process_once():
             time.sleep(settings.rag_outbox_poll_seconds)
 

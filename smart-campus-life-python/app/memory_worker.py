@@ -22,7 +22,7 @@ def _recover(connection) -> None:
     connection.commit()
 
 
-def process_once() -> bool:
+def _process_summary_once() -> bool:
     if not agent_memory.enabled():
         return False
     with agent_memory._connect() as connection:
@@ -44,7 +44,7 @@ def process_once() -> bool:
         lock = agent_memory.acquire_summary_lock(user_id, conversation_id)
         if lock is None:
             raise RuntimeError("同一会话已有摘要任务执行中")
-        agent_memory.summarize_conversation(user_id, conversation_id)
+        agent_memory.summarize_conversation(user_id, conversation_id, lock_lease=lock)
         with agent_memory._connect() as connection:
             with connection.cursor() as cur:
                 cur.execute(f'''UPDATE "{agent_memory._schema()}".agent_summary_task
@@ -63,12 +63,30 @@ def process_once() -> bool:
             connection.commit()
     finally:
         if lock is not None:
-            agent_memory.release_summary_lock(lock[0], user_id, conversation_id, lock[1])
+            agent_memory.release_summary_lock(lock)
     return True
 
 
+def process_once() -> bool:
+    """Give summaries and semantic-memory indexing one unit of work each."""
+    summary_processed = _process_summary_once()
+    vector_processed = agent_memory.process_vector_task_once()
+    return summary_processed or vector_processed
+
+
 def run() -> None:
+    next_cleanup_at = 0.0
     while True:
+        now = time.monotonic()
+        if now >= next_cleanup_at:
+            try:
+                queued = agent_memory.enqueue_missing_vector_tasks()
+                result = agent_memory.cleanup_retained_data()
+                if result or queued:
+                    logger.info("agent memory maintenance: backfillQueued=%s cleanup=%s", queued, result)
+            except Exception:
+                logger.exception("agent memory retention cleanup failed")
+            next_cleanup_at = now + settings.agent_memory_cleanup_interval_seconds
         if not process_once():
             time.sleep(settings.agent_memory_summary_poll_seconds)
 

@@ -1,6 +1,7 @@
 """Hybrid pgvector + Elasticsearch knowledge indexing and retrieval."""
 
 import json
+from hashlib import sha256
 from collections.abc import Iterable
 from typing import Any
 
@@ -122,6 +123,11 @@ def ensure_indexes() -> None:
         cursor.execute(
             f"""CREATE TABLE IF NOT EXISTS rag_knowledge_chunk (
                 chunk_id BIGINT PRIMARY KEY,
+                physical_id VARCHAR(80) NOT NULL,
+                business_id VARCHAR(64) NOT NULL,
+                kind VARCHAR(32) NOT NULL,
+                voucher_type VARCHAR(16) NOT NULL,
+                status VARCHAR(16) NOT NULL,
                 document_id BIGINT NOT NULL,
                 document_version INTEGER NOT NULL,
                 shop_id BIGINT NOT NULL,
@@ -131,21 +137,34 @@ def ensure_indexes() -> None:
                 embedding vector({dimensions}) NOT NULL
             )"""
         )
+        # Existing installations were created before the metadata fields.  The
+        # source remains MySQL, so the worker can safely backfill them.
+        cursor.execute("ALTER TABLE rag_knowledge_chunk ADD COLUMN IF NOT EXISTS physical_id VARCHAR(80)")
+        cursor.execute("ALTER TABLE rag_knowledge_chunk ADD COLUMN IF NOT EXISTS business_id VARCHAR(64)")
+        cursor.execute("ALTER TABLE rag_knowledge_chunk ADD COLUMN IF NOT EXISTS kind VARCHAR(32)")
+        cursor.execute("ALTER TABLE rag_knowledge_chunk ADD COLUMN IF NOT EXISTS voucher_type VARCHAR(16)")
+        cursor.execute("ALTER TABLE rag_knowledge_chunk ADD COLUMN IF NOT EXISTS status VARCHAR(16)")
         cursor.execute(
             "CREATE INDEX IF NOT EXISTS idx_rag_knowledge_shop ON rag_knowledge_chunk (shop_id, document_id)"
         )
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_rag_knowledge_metadata ON rag_knowledge_chunk (shop_id, kind, voucher_type, status)")
         cursor.execute(
             "CREATE INDEX IF NOT EXISTS idx_rag_knowledge_embedding "
             "ON rag_knowledge_chunk USING hnsw (embedding vector_cosine_ops)"
         )
     client = _elasticsearch()
+    metadata_mapping = {
+        "physicalId": {"type": "keyword"}, "businessId": {"type": "keyword"},
+        "indexVersion": {"type": "integer"}, "kind": {"type": "keyword"},
+        "shopId": {"type": "long"}, "voucherType": {"type": "keyword"},
+        "status": {"type": "keyword"}, "documentId": {"type": "long"},
+    }
     if not client.indices.exists(index=settings.rag_elasticsearch_index):
         client.indices.create(
             index=settings.rag_elasticsearch_index,
             mappings={
                 "properties": {
-                    "chunkId": {"type": "long"},
-                    "documentId": {"type": "long"},
+                    **metadata_mapping, "chunkId": {"type": "long"},
                     "documentVersion": {"type": "integer"},
                     "shopId": {"type": "long"},
                     "title": {"type": "text", "analyzer": "cjk"},
@@ -154,6 +173,111 @@ def ensure_indexes() -> None:
                 }
             },
         )
+    else:
+        client.indices.put_mapping(index=settings.rag_elasticsearch_index, properties=metadata_mapping)
+
+
+def ensure_shop_indexes() -> None:
+    """Create a rebuildable merchant catalog for semantic + BM25 candidate recall."""
+    dimensions = settings.rag_embedding_dimensions
+    with _postgres() as connection, connection.cursor() as cursor:
+        cursor.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        cursor.execute(
+            f"""CREATE TABLE IF NOT EXISTS rag_shop_catalog (
+                shop_id BIGINT PRIMARY KEY, source_hash VARCHAR(64) NOT NULL, name TEXT NOT NULL,
+                type_name TEXT, area TEXT, avg_price_yuan DOUBLE PRECISION, score DOUBLE PRECISION,
+                x DOUBLE PRECISION, y DOUBLE PRECISION, content TEXT NOT NULL,
+                embedding vector({dimensions}) NOT NULL)"""
+        )
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_rag_shop_embedding ON rag_shop_catalog USING hnsw (embedding vector_cosine_ops)")
+    client = _elasticsearch()
+    if not client.indices.exists(index=settings.rag_shop_elasticsearch_index):
+        client.indices.create(
+            index=settings.rag_shop_elasticsearch_index,
+            mappings={"properties": {
+                "shopId": {"type": "long"}, "sourceHash": {"type": "keyword"},
+                "name": {"type": "text", "analyzer": "cjk"}, "typeName": {"type": "text", "analyzer": "cjk"},
+                "area": {"type": "text", "analyzer": "cjk"}, "content": {"type": "text", "analyzer": "cjk"},
+                "avgPriceYuan": {"type": "float"}, "score": {"type": "float"}, "x": {"type": "float"}, "y": {"type": "float"},
+            }},
+        )
+
+
+def sync_shop_catalog(rows: Iterable[dict[str, Any]]) -> dict[str, int]:
+    """Idempotently index changed merchant profiles; MySQL remains the source of truth."""
+    if not is_configured():
+        return {"indexed": 0, "deleted": 0}
+    values = list(rows)
+    prepared = []
+    for row in values:
+        content = "\n".join(filter(None, [
+            f"商户：{row['name']}", f"类型：{row.get('type_name') or ''}", f"区域：{row.get('area') or ''}",
+            f"人均：{row.get('avg_price_yuan') or 0} 元", f"评分：{row.get('score') or 0}",
+            f"坐标：{row.get('x')},{row.get('y')}", f"标签：{row.get('tags') or ''}",
+        ]))
+        source_hash = sha256(content.encode()).hexdigest()
+        prepared.append({**row, "content": content, "source_hash": source_hash})
+    ensure_shop_indexes()
+    with _postgres() as connection, connection.cursor(row_factory=psycopg.rows.dict_row) as cursor:
+        cursor.execute("SELECT shop_id, source_hash FROM rag_shop_catalog")
+        existing = {int(row["shop_id"]): row["source_hash"] for row in cursor.fetchall()}
+        incoming = {int(row["id"]): row for row in prepared}
+        removed = set(existing) - set(incoming)
+        changed = [row for shop_id, row in incoming.items() if existing.get(shop_id) != row["source_hash"]]
+        if removed:
+            cursor.execute("DELETE FROM rag_shop_catalog WHERE shop_id = ANY(%s)", (list(removed),))
+        if changed:
+            vectors = embed([row["content"] for row in changed])
+            for row, vector in zip(changed, vectors, strict=True):
+                cursor.execute("""INSERT INTO rag_shop_catalog
+                    (shop_id, source_hash, name, type_name, area, avg_price_yuan, score, x, y, content, embedding)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::vector)
+                    ON CONFLICT (shop_id) DO UPDATE SET source_hash=EXCLUDED.source_hash, name=EXCLUDED.name,
+                    type_name=EXCLUDED.type_name, area=EXCLUDED.area, avg_price_yuan=EXCLUDED.avg_price_yuan,
+                    score=EXCLUDED.score, x=EXCLUDED.x, y=EXCLUDED.y, content=EXCLUDED.content, embedding=EXCLUDED.embedding""",
+                    (row["id"], row["source_hash"], row["name"], row.get("type_name"), row.get("area"),
+                     row.get("avg_price_yuan"), row.get("score"), row.get("x"), row.get("y"), row["content"], _vector_literal(vector)))
+    client = _elasticsearch()
+    if removed:
+        client.delete_by_query(index=settings.rag_shop_elasticsearch_index, query={"terms": {"shopId": list(removed)}}, conflicts="proceed", refresh=True)
+    operations = []
+    for row in prepared:
+        operations.extend([{"index": {"_index": settings.rag_shop_elasticsearch_index, "_id": str(row["id"])}}, {
+            "shopId": row["id"], "sourceHash": row["source_hash"], "name": row["name"], "typeName": row.get("type_name"),
+            "area": row.get("area"), "content": row["content"], "avgPriceYuan": row.get("avg_price_yuan"),
+            "score": row.get("score"), "x": row.get("x"), "y": row.get("y"),
+        }])
+    if operations:
+        client.bulk(operations=operations, refresh="wait_for")
+    return {"indexed": len(prepared), "deleted": len(removed)}
+
+
+def hybrid_shop_search(query: str, filters: dict[str, Any], limit: int = 12) -> list[int]:
+    """Semantic and BM25 merchant recall. Final business filters run again in MySQL."""
+    if not is_configured():
+        return []
+    ensure_shop_indexes()
+    vector = _vector_literal(embed([query])[0])
+    max_price, min_score = filters.get("maxAvgPrice"), filters.get("minScore")
+    clauses, parameters = [], []
+    if isinstance(max_price, (int, float)):
+        clauses.append("avg_price_yuan <= %s"); parameters.append(float(max_price))
+    if isinstance(min_score, (int, float)):
+        clauses.append("score >= %s"); parameters.append(float(min_score))
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    with _postgres() as connection, connection.cursor(row_factory=psycopg.rows.dict_row) as cursor:
+        cursor.execute(f"SELECT shop_id FROM rag_shop_catalog{where} ORDER BY embedding <=> %s::vector LIMIT %s", parameters + [vector, limit])
+        vector_ids = [int(row["shop_id"]) for row in cursor.fetchall()]
+    filters_es = []
+    if isinstance(max_price, (int, float)): filters_es.append({"range": {"avgPriceYuan": {"lte": max_price}}})
+    if isinstance(min_score, (int, float)): filters_es.append({"range": {"score": {"gte": min_score}}})
+    text = {"multi_match": {"query": query, "fields": ["name^4", "typeName^3", "area^2", "content"]}}
+    response = _elasticsearch().search(index=settings.rag_shop_elasticsearch_index, size=limit, query={"bool": {"must": [text], "filter": filters_es}})
+    keyword_ids = [int(hit["_source"]["shopId"]) for hit in response["hits"]["hits"]]
+    scores: dict[int, float] = {}
+    for rows in (vector_ids, keyword_ids):
+        for rank, shop_id in enumerate(rows, 1): scores[shop_id] = scores.get(shop_id, 0) + 1 / (60 + rank)
+    return [shop_id for shop_id, _ in sorted(scores.items(), key=lambda entry: entry[1], reverse=True)[:limit]]
 
 
 def replace_document(document_id: int, document_version: int, chunks: Iterable[dict[str, Any]]) -> None:
@@ -168,11 +292,11 @@ def replace_document(document_id: int, document_version: int, chunks: Iterable[d
         for row, vector in zip(rows, vectors, strict=True):
             cursor.execute(
                 """INSERT INTO rag_knowledge_chunk
-                (chunk_id, document_id, document_version, shop_id, title, section_title, content, embedding)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s::vector)""",
+                (chunk_id, physical_id, business_id, kind, voucher_type, status, document_id, document_version, shop_id, title, section_title, content, embedding)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::vector)""",
                 (
-                    row["id"], row["document_id"], row["document_version"], row["shop_id"], row["title"],
-                    row["section_title"], row["content"], _vector_literal(vector),
+                    row["id"], row["physical_id"], row["business_id"], row["kind"], row["voucher_type"], row["status"],
+                    row["document_id"], row["document_version"], row["shop_id"], row["title"], row["section_title"], row["content"], _vector_literal(vector),
                 ),
             )
     client = _elasticsearch()
@@ -191,7 +315,9 @@ def replace_document(document_id: int, document_version: int, chunks: Iterable[d
             [
                 {"index": {"_index": settings.rag_elasticsearch_index, "_id": str(row["id"])}},
                 {
-                    "chunkId": row["id"], "documentId": row["document_id"],
+                    "physicalId": row["physical_id"], "businessId": row["business_id"],
+                    "indexVersion": row["document_version"], "kind": row["kind"], "voucherType": row["voucher_type"],
+                    "status": row["status"], "chunkId": row["id"], "documentId": row["document_id"],
                     "documentVersion": row["document_version"], "shopId": row["shop_id"],
                     "title": row["title"], "sectionTitle": row["section_title"], "content": row["content"],
                 },
@@ -260,11 +386,32 @@ def index_inventory() -> tuple[dict[tuple[int, int], int], dict[tuple[int, int],
     return postgres_inventory, elastic_inventory
 
 
+def metadata_backfill_needed() -> bool:
+    """True while an index created before metadata support still has legacy rows."""
+    ensure_indexes()
+    with _postgres() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            """SELECT EXISTS (SELECT 1 FROM rag_knowledge_chunk
+               WHERE physical_id IS NULL OR business_id IS NULL OR kind IS NULL
+                  OR voucher_type IS NULL OR status IS NULL)"""
+        )
+        postgres_missing = bool(cursor.fetchone()[0])
+    elastic_missing = _elasticsearch().count(
+        index=settings.rag_elasticsearch_index,
+        query={"bool": {"must_not": [{"exists": {"field": "physicalId"}}]}},
+    )["count"] > 0
+    return postgres_missing or elastic_missing
+
+
 def hybrid_search(
     query: str,
     limit: int | None = None,
     recent_context: str = "无",
     shop_id: int | None = None,
+    document_id: int | None = None,
+    kind: str | None = None,
+    voucher_type: str | None = None,
+    business_id: str | None = None,
 ) -> list[dict[str, Any]]:
     """Fuse vector and BM25 ranks with reciprocal rank fusion."""
     if not is_configured():
@@ -279,9 +426,13 @@ def hybrid_search(
             statement = """SELECT chunk_id, document_id, document_version, shop_id, title, section_title, content
                 FROM rag_knowledge_chunk"""
             parameters: list[Any] = []
-            if shop_id is not None:
-                statement += " WHERE shop_id = %s"
-                parameters.append(shop_id)
+            filters = []
+            for field, value in (("shop_id", shop_id), ("document_id", document_id), ("kind", kind), ("voucher_type", voucher_type), ("business_id", business_id)):
+                if value is not None:
+                    filters.append(f"{field} = %s")
+                    parameters.append(value)
+            if filters:
+                statement += " WHERE " + " AND ".join(filters)
             statement += " ORDER BY embedding <=> %s::vector LIMIT %s"
             parameters.extend([vector, max(top_k * 4, 12)])
             cursor.execute(statement, parameters)
@@ -290,8 +441,12 @@ def hybrid_search(
     for candidate_query in queries:
         text_query = {"multi_match": {"query": candidate_query, "fields": ["title^3", "sectionTitle^2", "content"]}}
         search_query: dict[str, Any] = text_query
-        if shop_id is not None:
-            search_query = {"bool": {"must": [text_query], "filter": [{"term": {"shopId": shop_id}}]}}
+        metadata_filters = []
+        for field, value in (("shopId", shop_id), ("documentId", document_id), ("kind", kind), ("voucherType", voucher_type), ("businessId", business_id)):
+            if value is not None:
+                metadata_filters.append({"term": {field: value}})
+        if metadata_filters:
+            search_query = {"bool": {"must": [text_query], "filter": metadata_filters}}
         response = _elasticsearch().search(
             index=settings.rag_elasticsearch_index,
             size=max(top_k * 4, 12),

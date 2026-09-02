@@ -15,9 +15,11 @@ from app.schemas import (
     ShopResponse,
 )
 from app.api.routers.agent import (
+    _harness_registry,
     _is_voucher_rule_query,
     _knowledge_terms,
     _model_tool_definitions,
+    _recommendation_filters,
     _refine_with_model,
     _shop_card,
     _voucher_card,
@@ -25,6 +27,7 @@ from app.api.routers.agent import (
 from app.api.routers.shops import _decode_shop_cache, _shop_cache_key
 from app.api.routers.shop_types import CACHE_KEY, _decode_cached_types
 from app.api.routers import users
+from app.api.routers import agent as agent_router
 from app.api.routers import uploads
 from app.worker import RETRY_QUEUE, retry_count
 from app.core.agent_evaluation import grade, select_cases
@@ -100,6 +103,46 @@ def test_agent_evaluation_filters_cases_and_grades_forbidden_claims() -> None:
         1,
     )
     assert result["passed"] is False
+
+
+def test_hybrid_intent_keeps_voucher_eligibility_on_the_high_risk_rule(monkeypatch) -> None:
+    monkeypatch.setattr(agent_router, "_model_intent", lambda _message: ("SHOP_RECOMMENDATION", 0.99))
+
+    assert agent_router._resolve_intent_hybrid("优惠券 ID 8 还有库存吗？") == (
+        "ELIGIBILITY_CHECK", "RULE_HIGH_RISK", 1.0
+    )
+
+
+def test_hybrid_intent_accepts_confident_model_and_falls_back_when_uncertain(monkeypatch) -> None:
+    monkeypatch.setattr(agent_router, "_model_intent", lambda _message: ("SHOP_RECOMMENDATION", 0.91))
+    assert agent_router._resolve_intent_hybrid("和室友找个便宜又方便吃饭的地方") == (
+        "SHOP_RECOMMENDATION", "MODEL", 0.91
+    )
+    monkeypatch.setattr(agent_router, "_model_intent", lambda _message: ("SHOP_RECOMMENDATION", 0.20))
+    assert agent_router._resolve_intent_hybrid("我有哪些券") == ("MY_VOUCHER_QUERY", "RULE_FALLBACK", None)
+
+
+def test_model_recommendation_filters_are_bounded_and_override_only_valid_values() -> None:
+    filters = _recommendation_filters(
+        "帮我找有券的晚餐店",
+        {"hasVoucher": False, "maxAvgPrice": 30, "minScore": 4.5, "sortBy": "price", "nearby": "yes"},
+    )
+    assert filters["hasVoucher"] is False
+    assert filters["meal"] is True
+    assert filters["nearby"] is False
+    assert filters["maxAvgPrice"] == 30
+    assert filters["minScore"] == 4.5
+    assert filters["sortBy"] == "price"
+
+
+def test_model_visible_discovery_tools_accept_structured_filters() -> None:
+    tools = {item["name"]: item for item in _harness_registry().catalog()}
+    assert {"hasVoucher", "maxAvgPrice", "minScore", "nearby", "sortBy"} <= set(
+        tools["recommendShops"]["parameters"]["properties"]
+    )
+    assert {"shopId", "keyword", "onlyAvailable"} <= set(
+        tools["queryAvailableVouchers"]["parameters"]["properties"]
+    )
 
 
 def test_root_redirects_to_api_docs() -> None:

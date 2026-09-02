@@ -1,7 +1,6 @@
-# 智享校园生活服务（Python 迁移版）
+# 智享校园生活服务（Python 后端与 AI Agent）
 
-这是独立运行的 FastAPI 校园生活后端。数据库初始化 SQL 与迁移脚本位于本目录的 `db/`。
-数据仍被保留在仓库中，便于逐个核对并迁移功能；Python 服务不会执行建表或修改既有数据结构。
+这是独立运行的 FastAPI 校园生活后端与 AI Agent 平台。数据库初始化 SQL 与迁移脚本位于本目录的 `db/`；应用本身不在启动时修改 MySQL 结构。
 
 ## 已迁移
 
@@ -130,7 +129,7 @@ Compose 创建的数据库和缓存数据卷。
 
 ### 可选持久化 Agent 记忆
 
-默认 Redis 保存最近 16 条会话消息，并保留 24 小时。启用 RAG Docker profile 后，会话与明确偏好会 append-only 保存到 PostgreSQL；每次对话只写入一个去重的摘要任务，`memory-worker` 在后台使用 LLM 做增量摘要（模型未配置时采用确定性降级）。摘要使用 `(created_at, message_id)` 复合游标推进，保留 4 条重叠消息，并通过 Redis 分布式锁防止多 Worker 重复压缩。Redis 缓存过期时会自动恢复“最新摘要 + 最近原始消息”的上下文：
+默认 Redis 保存最近 16 条会话消息，并保留 24 小时。启用 RAG Docker profile 后，会话与明确偏好会 append-only 保存到 PostgreSQL；每次对话只写入一个去重的摘要任务，`memory-worker` 在后台使用 LLM 做增量摘要（模型未配置时采用确定性降级）。消息保留 UUID `message_id` 作为业务标识，并使用 PostgreSQL 自增 `message_seq` 推进摘要游标；摘要保留 4 条重叠消息，并通过带 Token 校验和 Watchdog 自动续期的 Redis 分布式锁防止多 Worker 重复压缩。锁默认 90 秒过期、每 30 秒续期，锁丢失后旧 Worker 不会提交摘要。摘要和语义历史片段均被标为非权威上下文，实时库存、资格、价格和活动必须重新调用业务工具确认。Redis 缓存过期时会自动恢复“最新摘要 + 最近原始消息”的上下文：
 
 ```env
 AGENT_MEMORY_PERSISTENCE_ENABLED=true
@@ -139,7 +138,24 @@ AGENT_MEMORY_SCHEMA_NAME=public
 AGENT_MEMORY_SUMMARY_POLL_SECONDS=3
 ```
 
-服务会自动创建 `agent_conversation`、`agent_message`、`agent_conversation_summary`、`agent_summary_task` 和 `agent_user_memory` 表。`make python-rag-run` 会同时启动 `memory-worker`。工作流快照保留 7 天；服务重启后，超过 30 分钟仍未结束的工作流会被标记为失败，绝不自动重放可能过期的业务请求。
+默认会将长期 PostgreSQL 消息保留 180 天、摘要和审计日志保留 365 天；`memory-worker` 每小时执行一次清理。持久化前会脱敏常见手机号、邮箱和 API 密钥。用户可通过 `DELETE /agent/conversations/{conversationId}` 删除单次对话，或通过 `DELETE /agent/privacy` 清除全部 Agent 会话、偏好、向量和短期 Redis 状态。
+
+显式用户偏好优先使用 OpenAI 兼容模型输出受限 JSON 候选项，再由服务端校验分类白名单、置信度（默认不低于 `0.85`）、原文证据、预算范围和表达形式后写入；模型超时、异常或返回非法 JSON 时才回退到正则。模型不能删除偏好，也不会根据一次性推荐条件、第三方偏好或推测创建记忆。可通过下列配置关闭模型抽取：
+
+```env
+AGENT_MEMORY_PREFERENCE_EXTRACTION_ENABLED=true
+AGENT_MEMORY_PREFERENCE_MIN_CONFIDENCE=0.85
+```
+
+如已配置 RAG Embedding，可启用可选的 Memory RAG：消息先脱敏、再由 `memory-worker` 异步写入 pgvector；Worker 会分批补齐启用功能前的历史消息，并在发送给 Embedding 服务前再次脱敏。后续提问会检索最多 3 条同一用户的历史用户消息。该结果仅作为偏好线索，不作为业务事实：
+
+```env
+AGENT_MEMORY_VECTOR_ENABLED=true
+AGENT_MEMORY_VECTOR_TOP_K=3
+AGENT_MEMORY_VECTOR_BACKFILL_BATCH_SIZE=100
+```
+
+服务会自动创建 `agent_conversation`、`agent_message`、`agent_conversation_summary`、`agent_summary_task` 和 `agent_user_memory` 表。`make python-rag-run` 会同时启动 `memory-worker`。Agent 工作流快照在 Redis 保留 7 天，包含真实 `fallback` 标记、各状态 `stageDurationsMs`、工具轨迹和去除一次性确认 Token 后的 `trustedCards`。普通未捕获异常会立即进入 `FAILED`；服务重启后，超过 30 分钟仍未结束的工作流也会标记失败，绝不自动重放可能过期的业务请求。`/agent/chat/stream` 使用请求内事件队列实时推送状态，AI 正常链路通过模型供应商的流式接口输出回答增量，模型不可用或降级时则分块发送服务端已验证回答。
 
 ### 可选完整混合 RAG
 
@@ -157,7 +173,11 @@ RAG_RERANKER_BASE_URL=https://api.siliconflow.cn
 RAG_RERANKER_MODEL=BAAI/bge-reranker-v2-m3
 ```
 
-然后从项目根目录执行 `make python-rag-run`。检索与 Java 版一致为：查询改写（可选 DeepSeek）→ 原问题与改写问题双路 pgvector/Elasticsearch 召回 → RRF 融合 → SiliconFlow `BAAI/bge-reranker-v2-m3` 二次重排。Reranker 未单独配置密钥时复用 `RAG_EMBEDDING_API_KEY`；任一增强调用失败都会保留 RRF 排序并继续服务。审核发布、替换、删除和重新索引会产生可重试的 MySQL Outbox 任务。
+然后从项目根目录执行 `make python-rag-run`。检索与 Java 版一致为：查询改写（可选 DeepSeek）→ 原问题与改写问题双路 pgvector/Elasticsearch 召回 → RRF 融合 → SiliconFlow `BAAI/bge-reranker-v2-m3` 二次重排。Reranker 未单独配置密钥时复用 `RAG_EMBEDDING_API_KEY`；任一增强调用失败都会保留 RRF 排序并继续服务。审核发布、替换、删除和重新索引会产生可重试的 MySQL Outbox 任务。RAG Worker 还会从 MySQL 商户、类型和上架券生成商户画像，同步到 `rag_shop_catalog` 与 `campus_shops`，用于“平价、适合晚餐、附近”等自然语言商户 Hybrid Search；召回结果仍会回到 MySQL/Redis 重新校验实时价格、距离和可用券。
+
+### Agent 自然语言筛选
+
+模型模式下，Agent 可自主选择 7 个只读工具。`recommendShops` 接收 `keyword`、`hasVoucher`、`meal`、`nearby`、`maxAvgPrice`、`minScore`、`sortBy` 等结构化条件；`queryAvailableVouchers` 接收 `shopId`、`keyword`、`onlyAvailable`。模型只负责提取条件，参数会被 Tool Registry 校验；商户、库存、领券资格和卡片始终由后端事实源生成。模型调用失败或未成功调用工具时，服务自动回退确定性查询；券资格和库存请求固定走精确后端查询。
 
 ### 知识文档解析与 OCR
 
@@ -180,13 +200,22 @@ KNOWLEDGE_TIKA_SERVER_URL=http://127.0.0.1:9998
 
 ### 检索过滤、压缩与任务恢复
 
-- `hybrid_search(..., shop_id=商户ID)` 会同时向 pgvector SQL 与 Elasticsearch `term shopId` 过滤，避免跨商户资料混入结果；Harness 的 `retrieveKnowledge` 工具也接受可选 `shopId`。
+- 每个索引切片都携带精确元数据：`physicalId`（物理切片 ID）、`businessId`（关联业务实体）、`indexVersion`、`kind`、`shopId`、`voucherType`、`status` 与 `documentId`。这些字段采用 PostgreSQL 列与 Elasticsearch `keyword/number` 映射，而不是 CJK 全文分词字段；`title`、`sectionTitle`、`content` 才用于中文检索。
+- `hybrid_search` 与 Harness 的 `retrieveKnowledge` 可按 `shopId`、`documentId`、`kind`、`businessId`、`voucherType` 同时过滤，避免跨商户、跨资料类型或跨券类型混入结果。资料上传/替换接口可选传 `kind`（如 `MENU`、`VOUCHER_RULE`）与 `voucher_type`（`NONE`、`NORMAL`、`SECKILL`）。
 - 检索卡片不再直接截断前 240 字，而是经独立的确定性 Context Compression 模块按问题命中句抽取，保持原文顺序且不生成新事实；仍受 `RAG_CARD_CONTEXT_CHARS=240` 上限保护。
 - RAG 索引 Worker 会扫描超过 `RAG_OUTBOX_PROCESSING_TIMEOUT_SECONDS=900` 的 `PROCESSING` 任务，将其回收为可重试状态；达到最大重试次数后标记失败，避免任务因 Worker 崩溃永久卡死。
 - 每小时执行一次 MySQL 已发布切片与 pgvector / Elasticsearch 的按“文档 ID + 版本 + 切片数”对账；不一致会写入幂等 UPSERT/DELETE Outbox 任务。旧版本任务只影响对应版本，不能删除新版本索引。
 - Hybrid 检索要求 `RAG_MIN_RRF_SCORE`，Reranker 生效时还要求 `RAG_MIN_RERANK_SCORE`；不满足阈值时返回“未找到足够可靠资料”，不使用弱相关片段生成回答。
 - 上传阶段校验 PDF/DOCX/DOC/RTF 的真实文件签名、UTF-8 文本编码和 DOCX 压缩异常；解析后会隔离包含典型提示注入语句的内容，避免其进入索引和模型上下文。
 - 知识卡片返回 `citation`：包含 `documentId`、`documentVersion`、`chunkId`、`sectionTitle`，PDF 还会提供 `page`，便于前端跳转和管理员审计。
+
+已有本地 MySQL 数据库不会自动执行新迁移；首次使用上述资料元数据前，在项目根目录运行一次：
+
+```bash
+mysql -u root -p smart_campus_life < smart-campus-life-python/db/migrations/V6__add_knowledge_index_metadata.sql
+```
+
+之后重启 `rag-worker`。它会检测旧 pgvector / Elasticsearch 文档缺少 `physicalId`，自动为所有已发布资料写入幂等 UPSERT 任务并补齐索引。
 
 ### RAG 检索基准评测
 

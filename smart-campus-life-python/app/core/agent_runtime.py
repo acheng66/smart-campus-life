@@ -52,6 +52,26 @@ def conversation_key(user_id: int, conversation_id: str) -> str:
     return f"agent:conversation:{user_id}:{conversation_id}"
 
 
+def purge_conversation(redis: Redis, user_id: int, conversation_id: str) -> int:
+    """Remove the short Redis tail for one conversation during a user erase."""
+    return int(redis.delete(conversation_key(user_id, conversation_id)))
+
+
+def purge_user_state(redis: Redis, user_id: int) -> int:
+    """Delete user-owned short-lived conversations and workflow snapshots, without broad KEYS scans."""
+    conversation_keys = list(redis.scan_iter(match=f"agent:conversation:{user_id}:*", count=100))
+    workflow_ids = list(redis.lrange(recent_workflow_key(user_id), 0, -1))
+    pipeline = redis.pipeline()
+    if conversation_keys:
+        pipeline.delete(*conversation_keys)
+    if workflow_ids:
+        pipeline.delete(*(workflow_key(trace_id) for trace_id in workflow_ids))
+        pipeline.srem(active_workflow_key(), *workflow_ids)
+    pipeline.delete(recent_workflow_key(user_id))
+    results = pipeline.execute()
+    return sum(int(value or 0) for value in results)
+
+
 def resolve_conversation_id(requested_id: str | None) -> str:
     if requested_id and re.fullmatch(r"[A-Za-z0-9_-]{16,64}", requested_id):
         return requested_id
@@ -64,6 +84,21 @@ def _now() -> str:
 
 def _text(value: str | None, limit: int) -> str:
     return (value or "").replace("\n", " ").replace("\r", " ").strip()[:limit]
+
+
+def _elapsed_ms(started_at: str | None, finished_at: datetime) -> int:
+    try:
+        started = datetime.fromisoformat(started_at or "")
+    except (TypeError, ValueError):
+        return 0
+    return max(0, round((finished_at - started).total_seconds() * 1000))
+
+
+def _record_stage_duration(workflow: dict[str, Any], state: str | None, finished_at: datetime) -> None:
+    if not state:
+        return
+    durations = workflow.setdefault("stageDurationsMs", {})
+    durations[state] = int(durations.get(state, 0)) + _elapsed_ms(workflow.get("updatedAt"), finished_at)
 
 
 def _save(redis: Redis, workflow: dict[str, Any], create_index: bool = False) -> None:
@@ -90,6 +125,7 @@ def start_workflow(redis: Redis, trace_id: str, user_id: int, conversation_id: s
         "createdAt": now,
         "updatedAt": now,
         "transitions": [{"from": None, "to": "CREATED", "event": "WORKFLOW_CREATED", "detail": "请求已进入 Agent 主链路", "at": now}],
+        "stageDurationsMs": {},
         "toolCalls": [],
         "ragHitCount": 0,
         "fallback": False,
@@ -102,7 +138,9 @@ def transition(redis: Redis, workflow: dict[str, Any], target: str, event: str, 
     source = workflow.get("state")
     if source in TERMINAL_STATES or target not in ALLOWED_TRANSITIONS.get(source, set()):
         raise ValueError(f"非法 Agent 工作流状态转换: {source} -> {target}")
-    now = _now()
+    now_value = datetime.now()
+    now = now_value.isoformat()
+    _record_stage_duration(workflow, source, now_value)
     workflow["state"] = target
     workflow["updatedAt"] = now
     workflow.setdefault("transitions", []).append(
@@ -121,8 +159,10 @@ def complete(redis: Redis, workflow: dict[str, Any], trace: dict[str, Any]) -> N
 def fail(redis: Redis, workflow: dict[str, Any], error: Exception, event: str = "WORKFLOW_FAILED") -> None:
     if workflow.get("state") in TERMINAL_STATES:
         return
-    now = _now()
+    now_value = datetime.now()
+    now = now_value.isoformat()
     source = workflow.get("state")
+    _record_stage_duration(workflow, source, now_value)
     workflow.update(
         {
             "state": "FAILED",

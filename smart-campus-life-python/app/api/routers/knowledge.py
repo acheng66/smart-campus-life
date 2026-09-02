@@ -20,6 +20,21 @@ settings = get_settings()
 knowledge_root = project_path(settings.knowledge_upload_dir)
 MAX_FILE_BYTES = 10 * 1024 * 1024
 STATUS_TEXT = {0: "已上传", 1: "解析中", 2: "待审核", 3: "已发布", 4: "解析失败", 5: "已删除", 6: "已拒绝"}
+KNOWLEDGE_KINDS = {"SHOP_KNOWLEDGE", "SHOP_POLICY", "MENU", "VOUCHER_RULE", "ACTIVITY_RULE"}
+VOUCHER_TYPES = {"NONE", "NORMAL", "SECKILL"}
+
+
+def normalize_metadata(kind: str | None, business_id: str | None, voucher_type: str | None) -> tuple[str, str | None, str]:
+    normalized_kind = (kind or "SHOP_KNOWLEDGE").strip().upper()
+    normalized_voucher_type = (voucher_type or "NONE").strip().upper()
+    normalized_business_id = business_id.strip()[:64] if business_id and business_id.strip() else None
+    if normalized_kind not in KNOWLEDGE_KINDS:
+        raise HTTPException(status_code=400, detail="不支持的知识资料类型")
+    if normalized_voucher_type not in VOUCHER_TYPES:
+        raise HTTPException(status_code=400, detail="不支持的优惠券类型")
+    if normalized_kind != "VOUCHER_RULE" and normalized_voucher_type != "NONE":
+        raise HTTPException(status_code=400, detail="仅优惠券规则资料可设置优惠券类型")
+    return normalized_kind, normalized_business_id, normalized_voucher_type
 
 
 def enqueue_index_task(db: Session, document: ShopKnowledgeDocument, task_type: str) -> None:
@@ -59,6 +74,9 @@ def document_dto(document: ShopKnowledgeDocument) -> dict:
         "id": document.id,
         "shopId": document.shop_id,
         "title": document.title,
+        "kind": document.kind,
+        "businessId": document.business_id,
+        "voucherType": document.voucher_type,
         "originalName": document.original_name,
         "mimeType": document.mime_type,
         "fileSize": document.file_size,
@@ -88,6 +106,9 @@ def stored_file_path(shop_id: int, original_name: str, content: bytes) -> tuple[
 async def upload_document(
     shop_id: int,
     title: str | None = Form(default=None),
+    kind: str | None = Form(default=None),
+    business_id: str | None = Form(default=None),
+    voucher_type: str | None = Form(default=None),
     file: UploadFile = File(...),
     user: UserResponse = Depends(current_user),
     db: Session = Depends(get_db),
@@ -95,6 +116,7 @@ async def upload_document(
     permission_error = can_manage_shop(shop_id, user, db)
     if permission_error:
         return fail(permission_error)
+    normalized_kind, normalized_business_id, normalized_voucher_type = normalize_metadata(kind, business_id, voucher_type)
     original_name = Path(file.filename or "knowledge.txt").name
     if Path(original_name).suffix.lower() not in SUPPORTED_SUFFIXES:
         return fail("仅支持 TXT、Markdown、HTML、PDF、Word、RTF 等资料")
@@ -119,6 +141,9 @@ async def upload_document(
             shop_id=shop_id,
             uploader_id=user.id,
             title=document_title,
+            kind=normalized_kind,
+            business_id=normalized_business_id,
+            voucher_type=normalized_voucher_type,
             original_name=original_name[:255],
             storage_key=storage_key,
             mime_type=file.content_type or "text/plain",
@@ -145,6 +170,9 @@ async def replace_document(
     shop_id: int,
     document_id: int,
     title: str | None = Form(default=None),
+    kind: str | None = Form(default=None),
+    business_id: str | None = Form(default=None),
+    voucher_type: str | None = Form(default=None),
     file: UploadFile = File(...),
     user: UserResponse = Depends(current_user),
     db: Session = Depends(get_db),
@@ -155,6 +183,10 @@ async def replace_document(
     permission_error = can_manage_shop(shop_id, user, db)
     if permission_error:
         return fail(permission_error)
+    normalized_kind, normalized_business_id, normalized_voucher_type = normalize_metadata(
+        kind or document.kind, business_id if business_id is not None else document.business_id,
+        voucher_type or document.voucher_type,
+    )
     original_name = Path(file.filename or "knowledge.txt").name
     if Path(original_name).suffix.lower() not in SUPPORTED_SUFFIXES:
         return fail("仅支持 TXT、Markdown、HTML、PDF、Word、RTF 等资料")
@@ -187,6 +219,9 @@ async def replace_document(
         db.execute(delete(ShopKnowledgeChunk).where(ShopKnowledgeChunk.document_id == document_id))
         document.uploader_id = user.id
         document.title = document_title
+        document.kind = normalized_kind
+        document.business_id = normalized_business_id
+        document.voucher_type = normalized_voucher_type
         document.original_name = original_name[:255]
         document.storage_key = storage_key
         document.mime_type = file.content_type or "text/plain"

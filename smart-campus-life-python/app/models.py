@@ -159,6 +159,11 @@ class ShopKnowledgeDocument(Base):
     shop_id: Mapped[int] = mapped_column("shop_id", BigInteger)
     uploader_id: Mapped[int] = mapped_column("uploader_id", BigInteger)
     title: Mapped[str] = mapped_column(String(200))
+    # Business metadata travels with every chunk into pgvector / Elasticsearch.
+    # It is deliberately kept on the document, rather than copied into MySQL chunks.
+    kind: Mapped[str] = mapped_column(String(32), default="SHOP_KNOWLEDGE")
+    business_id: Mapped[str | None] = mapped_column("business_id", String(64))
+    voucher_type: Mapped[str] = mapped_column("voucher_type", String(16), default="NONE")
     original_name: Mapped[str] = mapped_column("original_name", String(255))
     storage_key: Mapped[str] = mapped_column("storage_key", String(500))
     mime_type: Mapped[str | None] = mapped_column("mime_type", String(100))
