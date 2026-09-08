@@ -14,7 +14,7 @@
 - 评论：按笔记分页读取、发表评论与本人逻辑删除（`/blog-comments`）
 - 关注、取关、是否关注与共同关注（`/follow`）
 - 普通券领取、我的优惠券列表（`/voucher-order`）
-- 秒杀券领取（Redis Lua 预占 + RabbitMQ 持久化消息 + 独立 worker 幂等落库；失败延迟重试，超限进入死信队列）
+- 秒杀券领取（Redis Lua 原子预占与 Stream Outbox + 后台确认投递 RabbitMQ + 独立 worker 幂等落库；失败延迟重试和幂等补偿）
 - 商户分类列表（`GET /shop-type/list`）
 - 按管理员/商家权限查看和编辑店铺（`/shop/manage/mine`、`PUT /shop`）
 - 管理员/商家优惠券管理：创建、编辑、上下架和删除（`/voucher`）
@@ -53,7 +53,7 @@ POST /admin/harness/runs/{traceId}/replay
 cd smart-campus-life-python
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e '.[dev]'
+pip install -c ../constraints.txt -e '..[dev]'
 cp .env.example .env
 # 编辑 .env，填入 MySQL 密码
 # 如网页前端不在 5173 端口，同时修改 CORS_ORIGINS
@@ -115,16 +115,16 @@ Compose 创建的数据库和缓存数据卷。
 2. Agent Golden Dataset 的持续扩展与 CI 门禁。
 
 验证码会保存到 Redis（默认 `localhost:6379` 的第 6 号库），开发环境会将验证码输出到服务端日志。
-同一手机号 60 秒内只能请求一次。生产环境必须替换为短信服务商，且不会记录验证码。
+同一手机号 60 秒内只能请求一次。生产环境尚未接入短信供应商时接口明确返回失败，不会声称验证码已发送，也不会记录验证码。
 同一验证码窗口最多允许错误 5 次；超过后需重新获取验证码。
 
-在 Python 版本验证通过前，请继续运行原 Java 服务来承接尚未迁移的写入接口。
+升级已有环境前请阅读 [升级说明](../deploy/UPGRADE.md)，避免新旧秒杀生产者和消费者混用。
 
 ### 可选模型润色
 
 助手默认是安全的确定性查询模式。需要接入 DeepSeek 等 OpenAI 兼容模型时，在 `.env` 设置
 `AGENT_AI_ENABLED=true`、`DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL` 和 `DEEPSEEK_MODEL`。模型可以从
-7 个只读业务工具中规划查询；
+7 个只读业务工具中规划查询；最终回答使用服务端工具结果和模板，不直接展示模型自由生成的业务断言；
 业务卡片、库存判断与领券确认仍完全由 Python 服务控制。模型不可调用写工具，超时、异常或不安全输出会自动回退到确定性链路。
 
 ### 可选持久化 Agent 记忆
@@ -155,7 +155,7 @@ AGENT_MEMORY_VECTOR_TOP_K=3
 AGENT_MEMORY_VECTOR_BACKFILL_BATCH_SIZE=100
 ```
 
-服务会自动创建 `agent_conversation`、`agent_message`、`agent_conversation_summary`、`agent_summary_task` 和 `agent_user_memory` 表。`make python-rag-run` 会同时启动 `memory-worker`。Agent 工作流快照在 Redis 保留 7 天，包含真实 `fallback` 标记、各状态 `stageDurationsMs`、工具轨迹和去除一次性确认 Token 后的 `trustedCards`。普通未捕获异常会立即进入 `FAILED`；服务重启后，超过 30 分钟仍未结束的工作流也会标记失败，绝不自动重放可能过期的业务请求。`/agent/chat/stream` 使用请求内事件队列实时推送状态，AI 正常链路通过模型供应商的流式接口输出回答增量，模型不可用或降级时则分块发送服务端已验证回答。
+服务会自动创建 `agent_conversation`、`agent_message`、`agent_conversation_summary`、`agent_summary_task` 和 `agent_user_memory` 表。`make python-rag-run` 会同时启动 `memory-worker`。Agent 工作流快照在 Redis 保留 7 天，包含真实 `fallback` 标记、各状态 `stageDurationsMs`、工具轨迹和去除一次性确认 Token 后的 `trustedCards`。普通未捕获异常会立即进入 `FAILED`；服务重启后，超过 30 分钟仍未结束的工作流也会标记失败，绝不自动重放可能过期的业务请求。`/agent/chat/stream` 使用请求内事件队列实时推送状态，最终回答统一分块发送服务端已验证文本；每个 API 进程最多运行 8 个流式工作线程，事件队列有容量上限，客户端断开后停止继续入队。
 
 ### 可选完整混合 RAG
 
@@ -231,3 +231,12 @@ docker compose --env-file .env -f smart-campus-life-python/docker-compose.dev.ym
 ```
 
 报告会写入 `benchmarks/rag_retrieval_report.json`。该基准使用项目内的合成商家知识资料，仅能说明固定评测集上的效果；更换 Embedding、Reranker、知识库或问题集后必须重新运行，不能复用历史指标。
+
+### 本轮可靠性更新
+
+- `GET /voucher-order/status/{orderId}`：仅返回当前用户订单的 `PENDING`、`SUCCEEDED` 或 `FAILED` 状态。成功结果优先读取 MySQL。终态 Redis 状态保留 7 天。
+- `GET /voucher-order/for-voucher/{voucherId}`：按当前用户与券恢复领取结果，处理受理响应丢失的情况；没有记录时 `data` 为 null。
+- 领取接口、我的券和助手卡片中的订单 ID 使用十进制字符串，避免 JavaScript BIGINT 精度损失。
+- `PUT /blog/like/{blogId}?liked=true` 与 `?liked=false` 为幂等的点赞／取消点赞；省略参数保留旧版切换行为。点赞归属与计数在 MySQL 同一事务内提交。
+- `RAG_QUERY_REWRITE_FOLLOWUPS_ONLY=true` 为默认值，只对有历史上下文且含指代词的问题调用改写模型；设为 false 可恢复原来的全量改写策略。模型 HTTP 和 Elasticsearch 客户端复用连接。检索评测新增时间戳和 P95 延迟，历史报告未重新生成。
+- 根目录 `pyproject.toml` 是唯一依赖定义；从本目录安装请运行 `pip install -c ../constraints.txt -e "..[dev]"`。

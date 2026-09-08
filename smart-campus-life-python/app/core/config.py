@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     rag_embedding_dimensions: int = 1024
     rag_final_top_k: int = 3
     rag_query_rewrite_enabled: bool = True
+    rag_query_rewrite_followups_only: bool = True
     rag_reranker_enabled: bool = True
     rag_reranker_api_key: str = ""
     rag_reranker_base_url: str = "https://api.siliconflow.cn"

@@ -1,6 +1,8 @@
 """Hybrid pgvector + Elasticsearch knowledge indexing and retrieval."""
 
+import atexit
 import json
+from functools import lru_cache
 from hashlib import sha256
 from collections.abc import Iterable
 from typing import Any
@@ -10,6 +12,7 @@ import psycopg
 from elasticsearch import Elasticsearch
 
 from app.core.config import get_settings
+from app.core.http_client import model_http_client
 
 settings = get_settings()
 
@@ -31,7 +34,7 @@ def _openai_v1_base_url(base_url: str) -> str:
 def embed(texts: list[str]) -> list[list[float]]:
     if not is_configured():
         raise RuntimeError("RAG Embedding 服务未配置")
-    response = httpx.post(
+    response = model_http_client().post(
         f"{_openai_v1_base_url(settings.rag_embedding_base_url)}/embeddings",
         headers={"Authorization": f"Bearer {settings.rag_embedding_api_key}"},
         json={"model": settings.rag_embedding_model, "input": texts},
@@ -49,12 +52,24 @@ def _postgres() -> psycopg.Connection:
 
 
 def _elasticsearch() -> Elasticsearch:
-    return Elasticsearch(settings.rag_elasticsearch_url, request_timeout=10)
+    return _elasticsearch_client(settings.rag_elasticsearch_url)
+
+
+@lru_cache(maxsize=4)
+def _elasticsearch_client(url: str) -> Elasticsearch:
+    client = Elasticsearch(url, request_timeout=10)
+    atexit.register(client.close)
+    return client
 
 
 def rewrite_query(query: str, recent_context: str = "无") -> str:
     """Turn an elliptical follow-up into a standalone retrieval query, never an answer."""
     if not (settings.rag_query_rewrite_enabled and settings.agent_ai_enabled and settings.deepseek_api_key):
+        return query
+    if settings.rag_query_rewrite_followups_only and (
+        not recent_context or recent_context == "无"
+        or not any(word in query for word in ("这", "那", "它", "刚才", "上面", "前面", "还有", "呢"))
+    ):
         return query
     safe_context = (recent_context or "无").replace("<", "＜").replace(">", "＞")[:600]
     safe_query = query.replace("<", "＜").replace(">", "＞")[:300]
@@ -64,7 +79,7 @@ def rewrite_query(query: str, recent_context: str = "无") -> str:
         f"<recent_context>{safe_context}</recent_context>\n<current_question>{safe_query}</current_question>"
     )
     try:
-        response = httpx.post(
+        response = model_http_client().post(
             f"{settings.deepseek_base_url.rstrip('/')}/chat/completions",
             headers={"Authorization": f"Bearer {settings.deepseek_api_key}"},
             json={"model": settings.deepseek_model, "temperature": 0, "messages": [{"role": "user", "content": prompt}]},
@@ -83,7 +98,7 @@ def _rerank(query: str, candidates: list[dict[str, Any]], limit: int) -> tuple[l
     if not (settings.rag_reranker_enabled and api_key and len(candidates) > 1):
         return candidates[:limit], False
     try:
-        response = httpx.post(
+        response = model_http_client().post(
             f"{settings.rag_reranker_base_url.rstrip('/')}/v1/rerank",
             headers={"Authorization": f"Bearer {api_key}"},
             json={

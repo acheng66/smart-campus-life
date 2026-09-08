@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import BigInteger, DateTime, Integer, String, Text
+from sqlalchemy import BigInteger, DateTime, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -101,6 +101,14 @@ class BlogComment(Base):
     update_time: Mapped[datetime | None] = mapped_column("update_time", DateTime)
 
 
+class BlogLike(Base):
+    __tablename__ = "tb_blog_like"
+
+    blog_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    create_time: Mapped[datetime | None] = mapped_column(DateTime)
+
+
 class Follow(Base):
     __tablename__ = "tb_follow"
 
@@ -112,6 +120,7 @@ class Follow(Base):
 
 class VoucherOrder(Base):
     __tablename__ = "tb_voucher_order"
+    __table_args__ = (UniqueConstraint("user_id", "voucher_id", name="uk_user_voucher"),)
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     user_id: Mapped[int] = mapped_column("user_id", BigInteger)

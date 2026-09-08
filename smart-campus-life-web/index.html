@@ -40,10 +40,12 @@
           <h2 id="assistant-title">把校园问题<br />说清楚。</h2>
           <form id="agent-form">
             <label class="sr-only" for="agent-message">询问校园助手</label>
-            <textarea id="agent-message" placeholder="例如：图书馆咖啡角可以轻声讨论吗？"></textarea>
-            <button type="submit">发送问题</button>
+            <textarea id="agent-message" required maxlength="300" placeholder="例如：图书馆咖啡角可以轻声讨论吗？"></textarea>
+            <button id="agent-submit" type="submit">发送问题</button>
+            <button id="agent-cancel" type="button" hidden>停止查询</button>
           </form>
-          <div class="agent-answer" id="agent-answer">登录后可查询店铺、规则和优惠券。</div>
+          <button id="my-vouchers" type="button">我的优惠券</button>
+          <div class="agent-answer" id="agent-answer" role="status">登录后可查询店铺、规则和优惠券。</div>
           <div class="agent-cards" id="agent-cards" aria-live="polite"></div>
         </section>
       </section>
@@ -57,9 +59,9 @@
         <label for="code-input">验证码</label>
         <input id="code-input" inputmode="numeric" maxlength="6" placeholder="6 位验证码" />
         <p class="form-message" id="login-message" aria-live="polite"></p>
-        <menu><button value="cancel">取消</button><button id="login-submit" value="default" type="submit">登录</button></menu>
+        <menu><button id="login-cancel" type="button">取消</button><button id="login-submit" value="default" type="submit">登录</button></menu>
       </form>
     </dialog>
-    <script src="app.js"></script>
+    <script type="module" src="app.js"></script>
   </body>
 </html>

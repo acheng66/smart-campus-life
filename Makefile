@@ -2,9 +2,10 @@
 
 PYTHON_APP := smart-campus-life-python
 VENV_BIN := .venv/bin
+COMPOSE_ENV ?= $(if $(wildcard .env),.env,smart-campus-life-python/.env.docker.example)
 
 python-install:
-	$(VENV_BIN)/pip install -e "./$(PYTHON_APP)[dev]"
+	$(VENV_BIN)/pip install -c constraints.txt -e ".[dev]"
 
 python-env:
 	test -f "$(PYTHON_APP)/.env" || cp "$(PYTHON_APP)/.env.example" "$(PYTHON_APP)/.env"
@@ -17,16 +18,16 @@ python-test:
 	$(VENV_BIN)/pytest -q "$(PYTHON_APP)/tests"
 
 python-deps:
-	docker compose --env-file .env -f "$(PYTHON_APP)/docker-compose.dev.yml" up -d
+	docker compose --env-file $(COMPOSE_ENV) -f "$(PYTHON_APP)/docker-compose.dev.yml" up -d
 
 python-deps-down:
-	docker compose --env-file .env -f "$(PYTHON_APP)/docker-compose.dev.yml" down
+	docker compose --env-file $(COMPOSE_ENV) -f "$(PYTHON_APP)/docker-compose.dev.yml" down
 
 python-docker-run:
-	docker compose --env-file .env -f "$(PYTHON_APP)/docker-compose.dev.yml" --profile api up --build
+	docker compose --env-file $(COMPOSE_ENV) -f "$(PYTHON_APP)/docker-compose.dev.yml" --profile api up --build
 
 python-rag-run:
-	RAG_ENABLED=true docker compose --env-file .env -f "$(PYTHON_APP)/docker-compose.dev.yml" --profile api --profile rag up --build
+	RAG_ENABLED=true docker compose --env-file $(COMPOSE_ENV) -f "$(PYTHON_APP)/docker-compose.dev.yml" --profile api --profile rag up --build
 
 python-e2e:
 	./scripts/e2e-smoke.sh

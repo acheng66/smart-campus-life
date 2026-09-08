@@ -21,13 +21,15 @@ DLQ = "seckill.order.dlq"
 
 
 class MessagePublishError(RuntimeError):
-    """A reservation must be compensated when its durable message cannot be published."""
+    """The outbox retains the reservation until delivery is confirmed."""
 
 
 def connection_parameters() -> pika.URLParameters:
     parameters = pika.URLParameters(settings.rabbitmq_url)
     parameters.heartbeat = 30
     parameters.blocked_connection_timeout = 5
+    parameters.socket_timeout = 5
+    parameters.stack_timeout = 10
     return parameters
 
 

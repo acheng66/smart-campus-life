@@ -2,13 +2,14 @@ import time
 
 from fastapi import APIRouter, Depends, Query
 from redis.exceptions import RedisError
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
 from app.api.auth import current_user, redis_client
 from app.api.result import fail, ok
 from app.db import get_db
-from app.models import Blog, Follow, User
+from app.models import Blog, BlogLike, Follow, User
+from app.core.blog_likes import set_like
 from app.schemas import BlogCreate, BlogResponse, UserResponse
 
 router = APIRouter(prefix="/blog", tags=["blogs"])
@@ -127,41 +128,21 @@ def create_blog(
 @router.put("/like/{blog_id}")
 def toggle_like(
     blog_id: int,
+    liked: bool | None = Query(default=None),
     user: UserResponse = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    if db.get(Blog, blog_id) is None:
-        return fail("博客不存在")
-    key = f"blog:liked:{blog_id}"
     try:
-        liked = redis_client.zscore(key, str(user.id)) is not None
-        if liked:
-            db.execute(
-                update(Blog)
-                .where(Blog.id == blog_id)
-                .values(liked=func.greatest(func.coalesce(Blog.liked, 0) - 1, 0))
-            )
-            redis_client.zrem(key, str(user.id))
-        else:
-            db.execute(
-                update(Blog)
-                .where(Blog.id == blog_id)
-                .values(liked=func.coalesce(Blog.liked, 0) + 1)
-            )
-            redis_client.zadd(key, {str(user.id): int(time.time() * 1000)})
-        db.commit()
-    except RedisError:
-        db.rollback()
-        return fail("点赞服务暂不可用")
+        set_like(db, blog_id, user.id, liked)
+    except ValueError as error:
+        return fail(str(error))
     return ok()
 
 
 @router.get("/likes/{blog_id}")
 def blog_likes(blog_id: int, db: Session = Depends(get_db)) -> dict:
-    try:
-        user_ids = [int(value) for value in redis_client.zrange(f"blog:liked:{blog_id}", 0, 4)]
-    except RedisError:
-        return fail("点赞服务暂不可用")
+    user_ids = list(db.scalars(select(BlogLike.user_id).where(BlogLike.blog_id == blog_id)
+        .order_by(BlogLike.create_time, BlogLike.user_id).limit(5)))
     if not user_ids:
         return ok([])
     ordering = case({user_id: index for index, user_id in enumerate(user_ids)}, value=User.id)

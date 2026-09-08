@@ -1,6 +1,6 @@
 # 智享校园生活
 
-这个目录已解除原 Git 仓库关联。后端已整理为独立的 FastAPI 服务，代码位于 `smart-campus-life-python/`，数据库初始化 SQL 位于 `smart-campus-life-python/db/`。
+后端为独立的 FastAPI 服务，代码位于 `smart-campus-life-python/`，数据库初始化 SQL 位于 `smart-campus-life-python/db/`。
 
 ## 从根目录运行 Python 服务
 
@@ -8,7 +8,8 @@
 
 ```bash
 # 首次安装或依赖更新后执行；你最开始的命令现在可直接在根目录使用
-pip install -e '.[dev]'
+python3 -m venv .venv
+.venv/bin/pip install -c constraints.txt -e '.[dev]'
 
 # 创建或复用 smart-campus-life-python/.env
 make python-env
@@ -66,3 +67,12 @@ make python-rag-run
 网页端位于 `smart-campus-life-web/`；生产反向代理、变量模板与 MySQL 备份脚本位于 `deploy/`。
 
 完整 Docker 环境启动后，可运行 `make python-e2e` 执行真实 HTTP 冒烟测试。
+
+## 升级已有环境
+
+已有数据库请先阅读 [升级说明](deploy/UPGRADE.md)，执行 V7 点赞表迁移并导入历史点赞。
+秒杀生产者和 worker 必须一起升级，升级前处理完旧版本排队订单。
+根目录 `pyproject.toml` 是唯一安装入口；`constraints.txt` 保存本轮测试使用的依赖版本。
+
+测试：`make python-test` 和 `node --test smart-campus-life-web/client.test.mjs`。
+真实 Redis／MySQL 并发测试会自行创建临时数据目录和独立 Unix socket，不使用现有服务；本机缺少对应服务端程序时跳过该类测试。CI 安装这两个程序并执行测试。

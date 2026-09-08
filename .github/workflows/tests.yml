@@ -1,0 +1,26 @@
+name: Tests
+on: [push, pull_request]
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated test servers
+        run: sudo apt-get update && sudo apt-get install -y redis-server mysql-server
+      - name: Install canonical project dependencies
+        run: pip install -c constraints.txt -e '.[dev]'
+      - name: Python regression tests
+        run: python -m pytest -q
+      - name: Frontend syntax and stream contracts
+        run: |
+          node --check smart-campus-life-web/app.js
+          node --test smart-campus-life-web/client.test.mjs
+      - name: Validate complete Docker configuration
+        run: docker compose --env-file smart-campus-life-python/.env.docker.example -f smart-campus-life-python/docker-compose.dev.yml --profile api --profile rag config --quiet

@@ -8,6 +8,8 @@ This evaluates retrieval only; it does not score LLM answer quality.
 from __future__ import annotations
 
 import argparse
+import math
+from datetime import datetime, timezone
 import json
 import sys
 from pathlib import Path
@@ -109,6 +111,7 @@ def run_method(
         "hitAt1": round(sum(item["hitAt1"] for item in results) / len(results) * 100, 2),
         "hitAt3": round(sum(item["hitAt3"] for item in results) / len(results) * 100, 2),
         "averageLatencyMs": round(mean(item["latencyMs"] for item in results), 2),
+        "p95LatencyMs": sorted(item["latencyMs"] for item in results)[math.ceil(len(results) * 0.95) - 1],
         "cases": results,
     }
 
@@ -132,6 +135,8 @@ def main() -> None:
         run_method("hybrid", deployed_hybrid_search, cases, targets, args.top_k),
     ]
     report = {
+        "evaluatedAt": datetime.now(timezone.utc).isoformat(),
+        "rewriteFollowupsOnly": get_settings().rag_query_rewrite_followups_only,
         "caseCount": len(cases),
         "topK": args.top_k,
         "embeddingModel": get_settings().rag_embedding_model,

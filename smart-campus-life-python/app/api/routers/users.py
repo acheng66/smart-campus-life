@@ -63,6 +63,8 @@ def _record_failed_attempt(phone: str) -> None:
 def send_code(phone: str = Query()) -> dict:
     if not valid_phone(phone):
         return fail("手机号格式无效！")
+    if settings.app_env != "development":
+        return fail("短信服务尚未配置，请联系管理员")
     try:
         if not _reserve_code_send(phone):
             return fail("验证码已发送，请稍后再试")

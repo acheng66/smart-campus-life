@@ -1,6 +1,5 @@
 services:
   mysql:
-    profiles: ["docker-db"]
     image: mysql:8.4
     environment:
       MYSQL_DATABASE: smart_campus_life
@@ -16,6 +15,7 @@ services:
       - ./db/migrations/V4__seed_rag_benchmark_knowledge.sql:/docker-entrypoint-initdb.d/40-rag-benchmark-knowledge.sql:ro
       - ./db/migrations/V5__add_knowledge_parse_task.sql:/docker-entrypoint-initdb.d/50-knowledge-parse-task.sql:ro
       - ./db/migrations/V6__add_knowledge_index_metadata.sql:/docker-entrypoint-initdb.d/60-knowledge-index-metadata.sql:ro
+      - ./db/migrations/V7__add_blog_like.sql:/docker-entrypoint-initdb.d/70-blog-like.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -psmart-campus --silent"]
       interval: 5s
@@ -26,7 +26,7 @@ services:
     image: redis:7.4-alpine
     ports:
       - "6380:6379"
-    command: redis-server --appendonly yes
+    command: redis-server --appendonly yes --appendfsync always --maxmemory-policy noeviction
     volumes:
       - campus-redis-data:/data
     healthcheck:
@@ -37,6 +37,9 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.1-management-alpine
+    hostname: rabbitmq
+    volumes:
+      - campus-rabbitmq-data:/var/lib/rabbitmq
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -92,7 +95,7 @@ services:
       - "8082:8082"
     environment:
       APP_ENV: development
-      DATABASE_URL: mysql+pymysql://root:${JAVA_MYSQL_PASSWORD}@host.docker.internal:3306/smart_campus_life?charset=utf8mb4
+      DATABASE_URL: ${CAMPUS_DATABASE_URL:-mysql+pymysql://root:smart-campus@mysql:3306/smart_campus_life?charset=utf8mb4}
       REDIS_URL: redis://redis:6379/6
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
       UPLOAD_DIR: /data/uploads
@@ -100,15 +103,15 @@ services:
       KNOWLEDGE_TIKA_SERVER_URL: ${KNOWLEDGE_TIKA_SERVER_URL:-}
       KNOWLEDGE_OCR_ENABLED: ${KNOWLEDGE_OCR_ENABLED:-true}
       KNOWLEDGE_OCR_LANGUAGES: ${KNOWLEDGE_OCR_LANGUAGES:-chi_sim+eng}
-      WORKER_NODE_ID: 1
-      CORS_ORIGINS: http://127.0.0.1:5173,http://localhost:5173
+      WORKER_NODE_ID: ${WORKER_NODE_ID:-1}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://127.0.0.1:5173,http://localhost:5173}
       AGENT_AI_ENABLED: ${AGENT_AI_ENABLED:-false}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-v4-flash}
       AGENT_INTENT_MODEL_MIN_CONFIDENCE: ${AGENT_INTENT_MODEL_MIN_CONFIDENCE:-0.70}
       RAG_ENABLED: ${RAG_ENABLED:-false}
-      RAG_DATABASE_URL: postgresql://smart_campus_ai:${JAVA_RAG_POSTGRES_PASSWORD}@postgres:5432/smart_campus_ai
+      RAG_DATABASE_URL: ${CAMPUS_RAG_DATABASE_URL:-postgresql://rag:rag@postgres:5432/smart_campus_rag}
       RAG_ELASTICSEARCH_URL: http://elasticsearch:9200
       RAG_SHOP_ELASTICSEARCH_INDEX: ${RAG_SHOP_ELASTICSEARCH_INDEX:-campus_shops}
       RAG_EMBEDDING_API_KEY: ${RAG_EMBEDDING_API_KEY:-}
@@ -121,7 +124,7 @@ services:
       RAG_RERANKER_BASE_URL: ${RAG_RERANKER_BASE_URL:-https://api.siliconflow.cn}
       RAG_RERANKER_MODEL: ${RAG_RERANKER_MODEL:-BAAI/bge-reranker-v2-m3}
       AGENT_MEMORY_PERSISTENCE_ENABLED: ${AGENT_MEMORY_PERSISTENCE_ENABLED:-false}
-      AGENT_MEMORY_DATABASE_URL: postgresql://smart_campus_ai:${JAVA_RAG_POSTGRES_PASSWORD}@postgres:5432/smart_campus_ai
+      AGENT_MEMORY_DATABASE_URL: ${CAMPUS_RAG_DATABASE_URL:-postgresql://rag:rag@postgres:5432/smart_campus_rag}
       AGENT_MEMORY_SCHEMA_NAME: ${AGENT_MEMORY_SCHEMA_NAME:-public}
       AGENT_MEMORY_VECTOR_ENABLED: ${AGENT_MEMORY_VECTOR_ENABLED:-false}
       AGENT_MEMORY_VECTOR_TOP_K: ${AGENT_MEMORY_VECTOR_TOP_K:-3}
@@ -131,6 +134,8 @@ services:
     volumes:
       - campus-api-data:/data
     depends_on:
+      mysql:
+        condition: service_healthy
       redis:
         condition: service_healthy
       rabbitmq:
@@ -150,13 +155,15 @@ services:
     command: python -m app.worker
     environment:
       APP_ENV: development
-      DATABASE_URL: mysql+pymysql://root:${JAVA_MYSQL_PASSWORD}@host.docker.internal:3306/smart_campus_life?charset=utf8mb4
+      DATABASE_URL: ${CAMPUS_DATABASE_URL:-mysql+pymysql://root:smart-campus@mysql:3306/smart_campus_life?charset=utf8mb4}
       REDIS_URL: redis://redis:6379/6
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
-      WORKER_NODE_ID: 1
+      WORKER_NODE_ID: ${WORKER_NODE_ID:-1}
       SECKILL_RETRY_DELAY_SECONDS: 5
       SECKILL_MAX_RETRIES: 3
     depends_on:
+      mysql:
+        condition: service_healthy
       redis:
         condition: service_healthy
       rabbitmq:
@@ -170,7 +177,7 @@ services:
     command: python -m app.knowledge_worker
     environment:
       APP_ENV: development
-      DATABASE_URL: mysql+pymysql://root:${JAVA_MYSQL_PASSWORD}@host.docker.internal:3306/smart_campus_life?charset=utf8mb4
+      DATABASE_URL: ${CAMPUS_DATABASE_URL:-mysql+pymysql://root:smart-campus@mysql:3306/smart_campus_life?charset=utf8mb4}
       KNOWLEDGE_UPLOAD_DIR: /data/knowledge
       KNOWLEDGE_TIKA_SERVER_URL: ${KNOWLEDGE_TIKA_SERVER_URL:-}
       KNOWLEDGE_OCR_ENABLED: ${KNOWLEDGE_OCR_ENABLED:-true}
@@ -180,6 +187,9 @@ services:
       KNOWLEDGE_PARSE_PROCESSING_TIMEOUT_SECONDS: ${KNOWLEDGE_PARSE_PROCESSING_TIMEOUT_SECONDS:-900}
     volumes:
       - campus-api-data:/data
+    depends_on:
+      mysql:
+        condition: service_healthy
 
   rag-worker:
     profiles: ["rag"]
@@ -189,9 +199,9 @@ services:
     command: python -m app.rag_worker
     environment:
       APP_ENV: development
-      DATABASE_URL: mysql+pymysql://root:${JAVA_MYSQL_PASSWORD}@host.docker.internal:3306/smart_campus_life?charset=utf8mb4
+      DATABASE_URL: ${CAMPUS_DATABASE_URL:-mysql+pymysql://root:smart-campus@mysql:3306/smart_campus_life?charset=utf8mb4}
       RAG_ENABLED: "true"
-      RAG_DATABASE_URL: postgresql://smart_campus_ai:${JAVA_RAG_POSTGRES_PASSWORD}@postgres:5432/smart_campus_ai
+      RAG_DATABASE_URL: ${CAMPUS_RAG_DATABASE_URL:-postgresql://rag:rag@postgres:5432/smart_campus_rag}
       RAG_ELASTICSEARCH_URL: http://elasticsearch:9200
       RAG_EMBEDDING_API_KEY: ${RAG_EMBEDDING_API_KEY:-}
       RAG_EMBEDDING_BASE_URL: ${RAG_EMBEDDING_BASE_URL:-https://api.siliconflow.cn/v1}
@@ -209,8 +219,10 @@ services:
       RAG_MIN_RRF_SCORE: ${RAG_MIN_RRF_SCORE:-0.016}
       RAG_MIN_RERANK_SCORE: ${RAG_MIN_RERANK_SCORE:-0.25}
       AGENT_MEMORY_PERSISTENCE_ENABLED: ${AGENT_MEMORY_PERSISTENCE_ENABLED:-false}
-      AGENT_MEMORY_DATABASE_URL: postgresql://smart_campus_ai:${JAVA_RAG_POSTGRES_PASSWORD}@postgres:5432/smart_campus_ai
+      AGENT_MEMORY_DATABASE_URL: ${CAMPUS_RAG_DATABASE_URL:-postgresql://rag:rag@postgres:5432/smart_campus_rag}
     depends_on:
+      mysql:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       elasticsearch:
@@ -234,7 +246,7 @@ services:
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-v4-flash}
       AGENT_MEMORY_PERSISTENCE_ENABLED: ${AGENT_MEMORY_PERSISTENCE_ENABLED:-false}
-      AGENT_MEMORY_DATABASE_URL: postgresql://smart_campus_ai:${JAVA_RAG_POSTGRES_PASSWORD}@postgres:5432/smart_campus_ai
+      AGENT_MEMORY_DATABASE_URL: ${CAMPUS_RAG_DATABASE_URL:-postgresql://rag:rag@postgres:5432/smart_campus_rag}
       AGENT_MEMORY_SCHEMA_NAME: ${AGENT_MEMORY_SCHEMA_NAME:-public}
       AGENT_MEMORY_SUMMARY_POLL_SECONDS: ${AGENT_MEMORY_SUMMARY_POLL_SECONDS:-3}
       AGENT_MEMORY_SUMMARY_LOCK_TTL_SECONDS: ${AGENT_MEMORY_SUMMARY_LOCK_TTL_SECONDS:-90}
@@ -248,6 +260,8 @@ services:
       AGENT_MEMORY_AUDIT_RETENTION_DAYS: ${AGENT_MEMORY_AUDIT_RETENTION_DAYS:-365}
       AGENT_MEMORY_CLEANUP_INTERVAL_SECONDS: ${AGENT_MEMORY_CLEANUP_INTERVAL_SECONDS:-3600}
     depends_on:
+      mysql:
+        condition: service_healthy
       redis:
         condition: service_healthy
       postgres:
@@ -256,6 +270,7 @@ services:
 volumes:
   campus-mysql-data:
   campus-redis-data:
+  campus-rabbitmq-data:
   campus-api-data:
   campus-rag-postgres-data:
   campus-rag-elasticsearch-data:

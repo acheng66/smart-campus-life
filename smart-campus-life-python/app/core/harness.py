@@ -14,6 +14,8 @@ from typing import Any, Callable, Iterator
 
 import httpx
 
+from app.core.http_client import model_http_client
+
 
 @dataclass(frozen=True)
 class ToolContext:
@@ -159,7 +161,7 @@ class OpenAICompatibleToolModel:
         if not self.available:
             return None
         try:
-            response = httpx.post(
+            response = model_http_client().post(
                 f"{self.base_url}/chat/completions",
                 headers={"Authorization": f"Bearer {self.api_key}"},
                 json={"model": self.model, "temperature": temperature, "messages": [{"role": "user", "content": prompt}]},
@@ -175,7 +177,7 @@ class OpenAICompatibleToolModel:
         if not self.available:
             return
         try:
-            with httpx.stream(
+            with model_http_client().stream(
                 "POST",
                 f"{self.base_url}/chat/completions",
                 headers={"Authorization": f"Bearer {self.api_key}"},
@@ -217,7 +219,7 @@ class OpenAICompatibleToolModel:
         executed: list[ToolExecution] = []
         try:
             for _ in range(max_turns):
-                response = httpx.post(
+                response = model_http_client().post(
                     f"{self.base_url}/chat/completions",
                     headers={"Authorization": f"Bearer {self.api_key}"},
                     json={

@@ -8,41 +8,14 @@ from sqlalchemy.orm import Session
 
 from app.api.auth import current_user, redis_client
 from app.api.result import fail, ok
-from app.core.config import get_settings
-from app.core.ids import SnowflakeIdGenerator
-from app.core.messaging import MessagePublishError, publish_seckill_order
+from app.core.ids import RedisOrderIdGenerator
+from app.core.seckill import reserve_order, status_key
 from app.db import get_db
 from app.models import SeckillVoucher, Shop, Voucher, VoucherOrder
 from app.schemas import MyVoucherResponse, UserResponse
 
 router = APIRouter(prefix="/voucher-order", tags=["voucher orders"])
-id_generator = SnowflakeIdGenerator(get_settings().worker_node_id)
-
-SECKILL_RESERVE_SCRIPT = """
-local stock = redis.call('get', KEYS[1])
-if not stock then return 3 end
-if tonumber(stock) <= 0 then return 1 end
-if redis.call('sismember', KEYS[2], ARGV[1]) == 1 then return 2 end
-redis.call('decr', KEYS[1])
-redis.call('sadd', KEYS[2], ARGV[1])
-return 0
-"""
-SECKILL_COMPENSATE_SCRIPT = """
-if redis.call('srem', KEYS[2], ARGV[1]) == 1 then
-  redis.call('incr', KEYS[1])
-end
-return 0
-"""
-reserve_seckill = redis_client.register_script(SECKILL_RESERVE_SCRIPT)
-compensate_seckill = redis_client.register_script(SECKILL_COMPENSATE_SCRIPT)
-
-
-def seckill_stock_key(voucher_id: int) -> str:
-    return f"seckill:stock:{voucher_id}"
-
-
-def seckill_order_key(voucher_id: int) -> str:
-    return f"seckill:order:{voucher_id}"
+id_generator = RedisOrderIdGenerator(redis_client)
 
 
 @router.post("/receive/{voucher_id}")
@@ -65,8 +38,12 @@ def receive_voucher(
         )
     ):
         return fail("不能重复领取")
+    try:
+        order_id = id_generator.next_id(db)
+    except RedisError:
+        return fail("订单服务暂不可用")
     order = VoucherOrder(
-        id=id_generator.next_id(), user_id=user.id, voucher_id=voucher_id, pay_type=1, status=1
+        id=order_id, user_id=user.id, voucher_id=voucher_id, pay_type=1, status=1
     )
     try:
         db.add(order)
@@ -74,7 +51,7 @@ def receive_voucher(
     except IntegrityError:
         db.rollback()
         return fail("不能重复领取")
-    return ok(order.id)
+    return ok(str(order.id))
 
 
 @router.post("/seckill/{voucher_id}")
@@ -99,31 +76,54 @@ def seckill_voucher(
     if now >= seckill.end_time:
         return fail("秒杀已结束")
 
-    stock_key = seckill_stock_key(voucher_id)
-    order_key = seckill_order_key(voucher_id)
     try:
-        # Redis may be evicted or newly deployed. The database's remaining stock is safe to hydrate.
-        redis_client.set(stock_key, max(seckill.stock, 0), nx=True)
-        result = int(reserve_seckill(keys=[stock_key, order_key], args=[str(user.id)]))
+        result = reserve_order(voucher_id, user.id, id_generator.next_id(db), seckill.stock)
     except RedisError:
-        return fail("秒杀服务暂不可用")
-    if result == 1:
+        return fail("秒杀服务暂不可用，请重试查询领取结果")
+    if result == "SOLD_OUT":
         return fail("库存不足")
-    if result == 2:
+    if result == "DUPLICATE":
         return fail("不能重复下单")
-    if result != 0:
-        return fail("秒杀库存初始化失败")
+    return ok(result)
 
+
+@router.get("/status/{order_id}")
+def order_status(
+    order_id: int,
+    user: UserResponse = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    order = db.get(VoucherOrder, order_id)
+    if order is not None:
+        if order.user_id != user.id:
+            return fail("订单不存在")
+        return ok({"orderId": str(order_id), "state": "SUCCEEDED"})
     try:
-        order_id = id_generator.next_id()
-        publish_seckill_order({"orderId": order_id, "userId": user.id, "voucherId": voucher_id})
-    except MessagePublishError:
-        try:
-            compensate_seckill(keys=[stock_key, order_key], args=[str(user.id)])
-        except RedisError:
-            pass
-        return fail("秒杀订单排队服务暂不可用，请稍后重试")
-    return ok(order_id)
+        status = redis_client.hgetall(status_key(order_id))
+    except RedisError:
+        return fail("订单状态服务暂不可用")
+    if not status or status.get("userId") != str(user.id):
+        return fail("订单不存在或状态已过期")
+    return ok({"orderId": str(order_id), "state": status["state"], "error": status.get("error", "")})
+
+
+@router.get("/for-voucher/{voucher_id}")
+def order_for_voucher(
+    voucher_id: int,
+    user: UserResponse = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Recover the result when the acceptance response was lost in transit."""
+    existing = db.scalar(select(VoucherOrder.id).where(
+        VoucherOrder.user_id == user.id, VoucherOrder.voucher_id == voucher_id
+    ))
+    if existing is not None:
+        return ok({"orderId": str(existing), "state": "SUCCEEDED"})
+    try:
+        pending = redis_client.hget(f"seckill:requests:{voucher_id}", str(user.id))
+    except RedisError:
+        return fail("订单状态服务暂不可用")
+    return order_status(int(pending), user, db) if pending else ok(None)
 
 
 @router.get("/my")
@@ -180,5 +180,5 @@ def my_vouchers(user: UserResponse = Depends(current_user), db: Session = Depend
                 end_time=seckill_voucher.end_time if seckill_voucher else None,
                 received_at=order.create_time,
             )
-        result.append(item.model_dump(by_alias=True))
+        result.append({**item.model_dump(by_alias=True), "orderId": str(order.id)})
     return ok(result)

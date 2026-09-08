@@ -4,19 +4,16 @@ import json
 import logging
 import time
 from typing import Any
+from threading import Event, Thread
 
 import pika
 from pika.exceptions import AMQPError
-from redis.exceptions import RedisError
-from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
 
 from app.api.auth import redis_client
-from app.api.routers.voucher_orders import compensate_seckill, seckill_order_key, seckill_stock_key
+from app.core.seckill import dispatch_outbox, finish_order, status_key
 from app.core.config import get_settings
 from app.core.messaging import (
-    DLX_EXCHANGE,
-    DLX_ROUTING_KEY,
     ORDER_QUEUE,
     RETRY_QUEUE,
     connection_parameters,
@@ -39,64 +36,51 @@ def retry_count(headers: dict[str, Any] | None) -> int:
     )
 
 
-def compensate_reservation(voucher_id: int, user_id: int) -> None:
-    compensate_seckill(
-        keys=[seckill_stock_key(voucher_id), seckill_order_key(voucher_id)], args=[str(user_id)]
-    )
-
-
 def compensate_failed_payload(payload: dict[str, Any] | None) -> None:
-    """Release the Redis reservation when an order can never be persisted."""
+    """Serialize terminal failure with consumers, and never release a committed order."""
     if not payload:
         return
-    try:
-        compensate_reservation(int(payload["voucherId"]), int(payload["userId"]))
-    except (KeyError, TypeError, ValueError, RedisError):
-        logger.exception("Unable to compensate failed seckill reservation")
+    with SessionLocal() as db:
+        db.scalar(select(SeckillVoucher).where(
+            SeckillVoucher.voucher_id == int(payload["voucherId"])
+        ).with_for_update())
+        order = db.get(VoucherOrder, int(payload["orderId"]))
+        if order is not None:
+            finish_order(payload, "SUCCEEDED")
+        else:
+            finish_order(payload, "FAILED", "订单处理失败，请重新领取")
 
 
 def create_order(payload: dict[str, int]) -> str:
-    """Return ``done`` for idempotency or ``rejected`` for a permanent stock conflict."""
-    order_id = int(payload["orderId"])
-    user_id = int(payload["userId"])
-    voucher_id = int(payload["voucherId"])
-    db = SessionLocal()
-    try:
-        if db.get(VoucherOrder, order_id) is not None:
+    """Serialize stock mutations; redelivery repairs status after a committed order."""
+    order_id, user_id, voucher_id = (int(payload[key]) for key in ("orderId", "userId", "voucherId"))
+    with SessionLocal() as db:
+        seckill = db.scalar(select(SeckillVoucher).where(
+            SeckillVoucher.voucher_id == voucher_id
+        ).with_for_update())
+        existing = db.get(VoucherOrder, order_id)
+        if existing is not None:
+            if existing.user_id != user_id or existing.voucher_id != voucher_id:
+                raise ValueError("Order identity mismatch")
+            finish_order(payload, "SUCCEEDED")
             return "done"
-        # A prior manual/legacy order can exist even when this message has a new snowflake ID.
-        if db.scalar(
-            select(VoucherOrder.id).where(
-                VoucherOrder.user_id == user_id, VoucherOrder.voucher_id == voucher_id
-            )
-        ):
-            compensate_reservation(voucher_id, user_id)
+        state = redis_client.hgetall(status_key(order_id))
+        # New messages must match an accepted reservation. Old queues must be
+        # drained before upgrading; unknown or terminal messages cannot buy stock.
+        if (state.get("state") != "PENDING" or state.get("userId") != str(user_id)
+                or state.get("voucherId") != str(voucher_id)):
             return "rejected"
-        updated = db.execute(
-            update(SeckillVoucher)
-            .where(SeckillVoucher.voucher_id == voucher_id, SeckillVoucher.stock > 0)
-            .values(stock=SeckillVoucher.stock - 1)
-        )
-        if updated.rowcount != 1:
-            db.rollback()
-            compensate_reservation(voucher_id, user_id)
+        duplicate = db.scalar(select(VoucherOrder.id).where(
+            VoucherOrder.user_id == user_id, VoucherOrder.voucher_id == voucher_id
+        ))
+        if duplicate or seckill is None or seckill.stock <= 0:
+            finish_order(payload, "FAILED", "已领取或库存不足")
             return "rejected"
+        seckill.stock -= 1
         db.add(VoucherOrder(id=order_id, user_id=user_id, voucher_id=voucher_id, pay_type=1, status=1))
         db.commit()
+        finish_order(payload, "SUCCEEDED")
         return "done"
-    except IntegrityError:
-        db.rollback()
-        # The unique (user_id, voucher_id) index makes duplicate deliveries safe.
-        if db.scalar(
-            select(VoucherOrder.id).where(
-                VoucherOrder.user_id == user_id, VoucherOrder.voucher_id == voucher_id
-            )
-        ):
-            compensate_reservation(voucher_id, user_id)
-            return "rejected"
-        raise
-    finally:
-        db.close()
 
 
 def handle_delivery(
@@ -119,7 +103,12 @@ def handle_delivery(
         attempts = retry_count(properties.headers)
         if attempts >= settings.seckill_max_retries:
             logger.exception("Seckill message exhausted retries and moved to dead-letter queue")
-            compensate_failed_payload(payload)
+            try:
+                compensate_failed_payload(payload)
+            except Exception:
+                logger.exception("Terminal status unavailable; retaining delivery for retry")
+                channel.basic_nack(method.delivery_tag, requeue=True)
+                return
             publish_dead_letter(channel, body, properties.headers)
             channel.basic_ack(method.delivery_tag)
         else:
@@ -129,12 +118,24 @@ def handle_delivery(
 
 def run() -> None:
     """Reconnect forever; Docker/Kubernetes restarts remain a second safety net."""
+    stop = Event()
+
+    def dispatch_forever() -> None:
+        while not stop.is_set():
+            try:
+                dispatch_outbox()
+            except Exception:
+                logger.exception("Outbox dispatch failed; accepted reservations retained")
+            stop.wait(1)
+
+    Thread(target=dispatch_forever, name="seckill-outbox", daemon=True).start()
     while True:
         connection = None
         try:
             connection = pika.BlockingConnection(connection_parameters())
             channel = connection.channel()
             declare_topology(channel)
+            channel.confirm_delivery()
             channel.basic_qos(prefetch_count=1)
             channel.basic_consume(queue=ORDER_QUEUE, on_message_callback=handle_delivery, auto_ack=False)
             logger.info("Seckill worker is consuming queue=%s", ORDER_QUEUE)
