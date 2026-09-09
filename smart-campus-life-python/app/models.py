@@ -1,3 +1,5 @@
+"""SQLAlchemy 数据模型：把 MySQL 业务表映射为 Python 类。"""
+
 from datetime import date, datetime
 
 from sqlalchemy import BigInteger, DateTime, Integer, String, Text, UniqueConstraint

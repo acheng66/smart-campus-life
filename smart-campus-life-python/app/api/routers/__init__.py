@@ -1,1 +1,1 @@
-"""Feature routers."""
+"""按业务功能拆分的 FastAPI 路由模块集合。"""

@@ -1,3 +1,5 @@
+"""店铺分类接口：读取分类列表并维护 Redis 缓存。"""
+
 import json
 
 from fastapi import APIRouter, Depends

@@ -1,3 +1,5 @@
+"""处理手机号登录、Redis Token 会话与当前用户身份解析。"""
+
 import secrets
 import string
 

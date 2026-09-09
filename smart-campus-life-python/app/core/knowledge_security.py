@@ -1,4 +1,4 @@
-"""Input and retrieved-content safeguards for private knowledge ingestion."""
+"""知识资料安全检查：校验文件内容并隔离典型提示注入文本。"""
 
 from __future__ import annotations
 

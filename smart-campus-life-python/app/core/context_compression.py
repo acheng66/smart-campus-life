@@ -1,4 +1,4 @@
-"""Deterministic, grounded context compression for RAG presentation cards."""
+"""RAG 上下文压缩：从原文抽取相关句子，不生成额外业务事实。"""
 
 from __future__ import annotations
 

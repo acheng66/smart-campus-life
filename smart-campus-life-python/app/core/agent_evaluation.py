@@ -1,4 +1,4 @@
-"""Small, deterministic Golden Dataset evaluator for the Python campus assistant."""
+"""校园助手 Golden Dataset 评测：按固定规则检查回答是否安全且符合预期。"""
 
 from time import perf_counter
 from uuid import uuid4

@@ -1,3 +1,5 @@
+"""测试混合 RAG 对商户等精确元数据过滤在双索引中一致生效。"""
+
 from contextlib import contextmanager
 
 from app.core import rag

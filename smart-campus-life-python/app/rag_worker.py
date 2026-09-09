@@ -1,4 +1,4 @@
-"""MySQL Outbox consumer for pgvector and Elasticsearch knowledge indexes."""
+"""RAG 后台 Worker：消费 MySQL Outbox 并同步知识到向量和关键词索引。"""
 
 import logging
 import time

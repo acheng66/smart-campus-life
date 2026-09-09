@@ -1,3 +1,5 @@
+"""服务健康检查接口：区分进程存活与依赖服务就绪。"""
+
 from fastapi import APIRouter, HTTPException
 from redis.exceptions import RedisError
 from sqlalchemy import text

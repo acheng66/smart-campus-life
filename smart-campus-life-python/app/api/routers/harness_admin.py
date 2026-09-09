@@ -1,4 +1,4 @@
-"""Administrator-facing inspection and read-only replay for the Agent Harness."""
+"""管理员查看 Agent 工具目录、执行轨迹和只读回放的接口。"""
 
 from pathlib import Path
 

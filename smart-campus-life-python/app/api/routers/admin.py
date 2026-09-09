@@ -1,3 +1,5 @@
+"""管理员接口：管理用户角色、店铺资料和商家归属。"""
+
 from math import ceil
 
 from fastapi import APIRouter, Depends, HTTPException, Query

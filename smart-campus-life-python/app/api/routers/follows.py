@@ -1,3 +1,5 @@
+"""用户关注关系接口：关注、取关、状态判断和共同关注查询。"""
+
 from fastapi import APIRouter, Depends
 from redis.exceptions import RedisError
 from sqlalchemy import delete, select

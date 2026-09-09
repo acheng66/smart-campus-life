@@ -1,3 +1,5 @@
+"""Pydantic 请求/响应模型：校验接口数据并兼容 Java 风格字段名。"""
+
 from datetime import date, datetime
 from typing import Literal
 

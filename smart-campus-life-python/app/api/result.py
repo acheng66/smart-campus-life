@@ -1,3 +1,5 @@
+"""定义全项目共用的 Java 兼容接口响应格式。"""
+
 from typing import Any
 
 

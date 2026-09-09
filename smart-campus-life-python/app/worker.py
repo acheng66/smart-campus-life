@@ -1,4 +1,4 @@
-"""RabbitMQ worker for seckill orders. Run with ``python -m app.worker``."""
+"""秒杀订单 Worker：消费 RabbitMQ 消息，幂等落库并处理失败补偿。"""
 
 import json
 import logging

@@ -1,11 +1,13 @@
+"""测试 Agent 工作流时间线、卡片脱敏和 SSE 事件顺序。"""
+
 from datetime import datetime, timedelta
 
 from fastapi.testclient import TestClient
 
 from app.api.auth import current_user
 from app.api.routers import agent as agent_router
-from app.core import agent_runtime
-from app.core.harness import OpenAICompatibleToolModel, ToolContext, ToolRegistry
+from app.core import agent_runtime, harness as harness_module
+from app.core.harness import OpenAICompatibleToolModel, ToolContext, ToolRegistry, ToolSpec
 from app.main import app
 from app.schemas import UserResponse
 
@@ -15,10 +17,27 @@ def test_transition_persists_explicit_stage_duration(monkeypatch) -> None:
     workflow = agent_runtime.start_workflow(None, "a" * 32, 7, "conversation-id_123", "问题")
     workflow["updatedAt"] = (datetime.now() - timedelta(seconds=1)).isoformat()
 
-    agent_runtime.transition(None, workflow, "INTENT_RESOLVED", "INTENT_RESOLVED", "完成")
+    agent_runtime.transition(None, workflow, "CONTEXT_LOADING", "CONTEXT_LOADING", "加载上下文")
 
     assert workflow["stageDurationsMs"]["CREATED"] >= 900
-    assert workflow["state"] == "INTENT_RESOLVED"
+    assert workflow["state"] == "CONTEXT_LOADING"
+
+
+def test_workflow_resolves_intents_before_tool_execution(monkeypatch) -> None:
+    monkeypatch.setattr(agent_runtime, "_save", lambda *_args, **_kwargs: None)
+    workflow = agent_runtime.start_workflow(None, "b" * 32, 7, "conversation-id_123", "推荐店铺")
+
+    agent_runtime.transition(None, workflow, "CONTEXT_LOADING", "CONTEXT_LOADING", "加载上下文")
+    agent_runtime.transition(None, workflow, "CONTEXT_READY", "CONTEXT_READY", "上下文就绪")
+    agent_runtime.transition(None, workflow, "MODEL_PLANNING", "MODEL_SELECTED", "模型规划")
+    agent_runtime.transition(None, workflow, "INTENTS_RESOLVED", "INTENTS_RESOLVED", "识别计划意图")
+    agent_runtime.transition(None, workflow, "TOOLS_EXECUTED", "MODEL_RETURNED", "工具完成")
+    agent_runtime.transition(None, workflow, "RESPONSE_VALIDATED", "RESPONSE_VALIDATED", "结果校验")
+
+    assert workflow["state"] == "RESPONSE_VALIDATED"
+    assert [item["to"] for item in workflow["transitions"]][-3:] == [
+        "INTENTS_RESOLVED", "TOOLS_EXECUTED", "RESPONSE_VALIDATED",
+    ]
 
 
 def test_unavailable_model_marks_fallback_explicitly() -> None:
@@ -37,6 +56,61 @@ def test_unavailable_model_marks_fallback_explicitly() -> None:
 
     assert run.answer == "fallback"
     assert run.fallback_used is True
+
+
+def test_harness_reports_tool_plan_before_handler_execution(monkeypatch) -> None:
+    events = []
+
+    class FakeResponse:
+        def __init__(self, message):
+            self.message = message
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"choices": [{"message": self.message}]}
+
+    responses = iter([
+        FakeResponse({
+            "content": "",
+            "tool_calls": [{
+                "id": "call-1",
+                "function": {"name": "echo", "arguments": '{"message":"ok"}'},
+            }],
+        }),
+        FakeResponse({"content": "完成", "tool_calls": []}),
+    ])
+
+    class FakeClient:
+        def post(self, *_args, **_kwargs):
+            return next(responses)
+
+    registry = ToolRegistry()
+    registry.register(ToolSpec(
+        "echo",
+        "只读测试工具",
+        {"type": "object", "properties": {"message": {"type": "string"}}, "required": ["message"]},
+        lambda _context, arguments: events.append(("execute", arguments["message"])) or {"answer": "ok"},
+    ))
+    monkeypatch.setattr(harness_module, "model_http_client", lambda: FakeClient())
+
+    run = OpenAICompatibleToolModel(
+        base_url="https://example.invalid",
+        api_key="test-key",
+        model="test",
+        enabled=True,
+    ).run(
+        system="system",
+        message="message",
+        fallback="fallback",
+        registry=registry,
+        context=ToolContext(user_id=1, db=None),
+        before_tool_execution=lambda names: events.append(("plan", names)),
+    )
+
+    assert events == [("plan", ["echo"]), ("execute", "ok")]
+    assert run.tool_executions[0].status == "ok"
 
 
 def test_trusted_card_snapshot_removes_one_time_action_token() -> None:

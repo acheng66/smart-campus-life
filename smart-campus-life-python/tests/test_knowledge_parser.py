@@ -1,3 +1,5 @@
+"""测试知识文档解析、章节切片、文件格式处理和 OCR 降级。"""
+
 from io import BytesIO
 
 import fitz

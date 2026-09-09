@@ -1,3 +1,5 @@
+"""MySQL 数据库连接、SQLAlchemy Session 和审计时间字段的统一管理。"""
+
 from collections.abc import Generator
 from datetime import datetime
 

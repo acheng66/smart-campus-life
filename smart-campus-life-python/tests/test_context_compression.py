@@ -1,3 +1,5 @@
+"""测试 RAG 上下文压缩只保留相关原文，不添加新事实。"""
+
 from app.core.context_compression import compress_knowledge_context
 
 

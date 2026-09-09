@@ -1,7 +1,6 @@
-"""After V7, import legacy Redis likes with old API writes stopped.
+"""将旧版 Redis 点赞记录导入 V7 新增的 MySQL 点赞表。
 
-Run from the root: .venv/bin/python scripts/migrate_blog_likes.py
-Idempotent; retains historical anonymous counts and leaves Redis intact.
+应在停止旧版点赞写入后从项目根目录执行；脚本可重复运行，不删除 Redis 数据。
 """
 
 from datetime import datetime

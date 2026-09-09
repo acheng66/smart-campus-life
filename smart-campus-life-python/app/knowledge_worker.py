@@ -1,4 +1,4 @@
-"""Private knowledge parser worker: extract, OCR and chunk outside API requests."""
+"""知识解析后台 Worker：在 HTTP 请求外完成提取、OCR 和知识切片。"""
 
 import logging
 import time

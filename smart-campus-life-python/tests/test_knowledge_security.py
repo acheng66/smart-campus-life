@@ -1,3 +1,5 @@
+"""测试知识资料上传与解析过程中的文件和提示注入安全防护。"""
+
 import pytest
 
 from app.core.knowledge_parser import ParsedChunk

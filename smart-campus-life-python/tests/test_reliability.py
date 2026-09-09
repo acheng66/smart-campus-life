@@ -1,4 +1,4 @@
-"""Regression checks using a private real Redis and an isolated SQL database."""
+"""可靠性回归测试：用隔离 Redis/MySQL 验证并发、幂等和故障补偿。"""
 
 import json
 import shutil

@@ -1,4 +1,4 @@
-"""Durable layered Agent memory with asynchronous rolling summaries."""
+"""Agent 长期记忆：持久化消息、滚动摘要、用户偏好与隐私清理。"""
 
 from __future__ import annotations
 

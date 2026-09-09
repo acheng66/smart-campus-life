@@ -1,3 +1,5 @@
+"""商家知识资料接口：上传、审核、发布、替换和索引状态管理。"""
+
 from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4

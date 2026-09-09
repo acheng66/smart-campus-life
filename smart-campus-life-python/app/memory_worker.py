@@ -1,4 +1,4 @@
-"""PostgreSQL outbox worker for LLM-backed rolling conversation summaries."""
+"""Agent 记忆后台 Worker：处理摘要、偏好提取、向量化和过期数据清理。"""
 
 import logging
 import time

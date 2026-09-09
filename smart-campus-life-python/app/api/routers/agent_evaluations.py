@@ -1,3 +1,5 @@
+"""管理员触发和查看校园助手评测结果的可选接口。"""
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 

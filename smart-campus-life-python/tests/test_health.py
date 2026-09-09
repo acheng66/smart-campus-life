@@ -1,3 +1,5 @@
+"""覆盖基础接口契约、配置、鉴权、缓存与 Agent 的集成回归测试。"""
+
 from fastapi.testclient import TestClient
 from types import SimpleNamespace
 
@@ -19,6 +21,7 @@ from app.api.routers.agent import (
     _is_voucher_rule_query,
     _knowledge_terms,
     _model_tool_definitions,
+    _resolved_intents,
     _recommendation_filters,
     _refine_with_model,
     _shop_card,
@@ -105,23 +108,6 @@ def test_agent_evaluation_filters_cases_and_grades_forbidden_claims() -> None:
     assert result["passed"] is False
 
 
-def test_hybrid_intent_keeps_voucher_eligibility_on_the_high_risk_rule(monkeypatch) -> None:
-    monkeypatch.setattr(agent_router, "_model_intent", lambda _message: ("SHOP_RECOMMENDATION", 0.99))
-
-    assert agent_router._resolve_intent_hybrid("优惠券 ID 8 还有库存吗？") == (
-        "ELIGIBILITY_CHECK", "RULE_HIGH_RISK", 1.0
-    )
-
-
-def test_hybrid_intent_accepts_confident_model_and_falls_back_when_uncertain(monkeypatch) -> None:
-    monkeypatch.setattr(agent_router, "_model_intent", lambda _message: ("SHOP_RECOMMENDATION", 0.91))
-    assert agent_router._resolve_intent_hybrid("和室友找个便宜又方便吃饭的地方") == (
-        "SHOP_RECOMMENDATION", "MODEL", 0.91
-    )
-    monkeypatch.setattr(agent_router, "_model_intent", lambda _message: ("SHOP_RECOMMENDATION", 0.20))
-    assert agent_router._resolve_intent_hybrid("我有哪些券") == ("MY_VOUCHER_QUERY", "RULE_FALLBACK", None)
-
-
 def test_model_recommendation_filters_are_bounded_and_override_only_valid_values() -> None:
     filters = _recommendation_filters(
         "帮我找有券的晚餐店",
@@ -143,6 +129,9 @@ def test_model_visible_discovery_tools_accept_structured_filters() -> None:
     assert {"shopId", "keyword", "onlyAvailable"} <= set(
         tools["queryAvailableVouchers"]["parameters"]["properties"]
     )
+    eligibility = tools["checkVoucherEligibility"]
+    assert "必须调用" in eligibility["description"]
+    assert eligibility["parameters"]["required"] == ["voucherId"]
 
 
 def test_root_redirects_to_api_docs() -> None:
@@ -431,9 +420,21 @@ def test_agent_cards_keep_the_java_frontend_contract() -> None:
 def test_agent_conversation_id_and_workflow_state_machine_match_the_controlled_contract() -> None:
     assert resolve_conversation_id("conversation-id_123") == "conversation-id_123"
     assert len(resolve_conversation_id("too-short")) == 32
-    assert "RESPONSE_VALIDATED" in ALLOWED_TRANSITIONS["DETERMINISTIC_RUNNING"]
+    assert "INTENTS_RESOLVED" in ALLOWED_TRANSITIONS["MODEL_PLANNING"]
+    assert "INTENTS_RESOLVED" in ALLOWED_TRANSITIONS["DETERMINISTIC_RUNNING"]
+    assert "TOOLS_EXECUTED" in ALLOWED_TRANSITIONS["INTENTS_RESOLVED"]
+    assert "RESPONSE_VALIDATED" in ALLOWED_TRANSITIONS["TOOLS_EXECUTED"]
     assert "COMPLETED" in ALLOWED_TRANSITIONS["RESPONSE_VALIDATED"]
     assert "FAILED" in ALLOWED_TRANSITIONS["MODEL_PLANNING"]
+
+
+def test_resolved_intents_are_derived_from_planned_tools_in_call_order() -> None:
+    assert _resolved_intents([
+        "recommendShops",
+        "queryAvailableVouchers",
+        "recommendShops",
+        "unknownTool",
+    ]) == ["SHOP_RECOMMENDATION", "AVAILABLE_VOUCHER_QUERY"]
 
 
 def test_agent_model_tool_contract_contains_only_scoped_read_tools() -> None:

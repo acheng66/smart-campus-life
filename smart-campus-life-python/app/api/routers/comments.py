@@ -1,3 +1,5 @@
+"""笔记评论接口：读取评论、发布评论和逻辑删除本人评论。"""
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session

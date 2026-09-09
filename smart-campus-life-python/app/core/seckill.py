@@ -1,4 +1,4 @@
-"""Atomic Redis reservations and an AOF-backed outbox for RabbitMQ delivery."""
+"""秒杀 Redis 原子操作：预扣库存、保存受理状态并通过 Outbox 投递消息。"""
 
 import json
 

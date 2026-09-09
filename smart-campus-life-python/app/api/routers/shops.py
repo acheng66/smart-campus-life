@@ -1,3 +1,5 @@
+"""店铺接口：详情、名称/分类/附近搜索及商家资料编辑。"""
+
 import json
 import random
 

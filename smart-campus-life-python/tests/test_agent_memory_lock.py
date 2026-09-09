@@ -1,3 +1,5 @@
+"""测试 Agent 摘要分布式锁的续期、失锁和安全释放行为。"""
+
 from __future__ import annotations
 
 import time

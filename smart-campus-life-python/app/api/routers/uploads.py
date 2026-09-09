@@ -1,3 +1,5 @@
+"""笔记图片上传接口：验证真实图片类型并校验文件所有权。"""
+
 from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4

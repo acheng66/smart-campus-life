@@ -1,4 +1,4 @@
-"""Hybrid pgvector + Elasticsearch knowledge indexing and retrieval."""
+"""混合 RAG：维护 pgvector/Elasticsearch 索引，并融合语义和关键词检索。"""
 
 import atexit
 import json

@@ -1,3 +1,5 @@
+"""笔记社区接口：发布、查询、关注流以及点赞操作。"""
+
 import time
 
 from fastapi import APIRouter, Depends, Query

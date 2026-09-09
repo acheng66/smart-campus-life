@@ -1,4 +1,4 @@
-"""Small, framework-independent Agent Harness primitives.
+"""Agent Harness：注册只读工具、校验模型参数并记录执行轨迹。
 
 The harness owns generic concerns only: model adaptation, explicit tool
 registration, argument validation and safe execution telemetry.  Campus
@@ -212,13 +212,21 @@ class OpenAICompatibleToolModel:
         registry: ToolRegistry,
         context: ToolContext,
         max_turns: int = 4,
+        before_tool_execution: Callable[[list[str]], None] | None = None,
     ) -> ModelRun:
+        """运行最多四轮“模型规划—工具结果回传”，并返回统一执行轨迹。
+
+        before_tool_execution 是工作流的关键边界：模型生成 tool_calls 后先
+        上报计划和解析意图，回调完成后才允许 Registry 执行工具。
+        """
         if not self.available:
+            # 没有启用模型或缺少 Key 时不发网络请求，由上层进入确定性链路。
             return ModelRun(fallback, fallback_used=True)
         messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": message}]
         executed: list[ToolExecution] = []
         try:
             for _ in range(max_turns):
+                # 每轮都把已注册的只读 Tool Schema 交给模型，由模型自主规划。
                 response = model_http_client().post(
                     f"{self.base_url}/chat/completions",
                     headers={"Authorization": f"Bearer {self.api_key}"},
@@ -235,6 +243,7 @@ class OpenAICompatibleToolModel:
                 choice = response.json()["choices"][0]["message"]
                 tool_calls = choice.get("tool_calls") or []
                 if not tool_calls:
+                    # 没有新工具计划表示模型结束本轮；文字不满足基本约束时使用兜底答案。
                     answer = str(choice.get("content") or "").strip()
                     if answer and len(answer) <= 180 and not any(
                         phrase in answer for phrase in ("已经领取成功", "下单成功", "已为你领取")
@@ -242,14 +251,23 @@ class OpenAICompatibleToolModel:
                         return ModelRun(answer.replace("#", "").replace("*", "").strip(), executed, "openai-compatible")
                     return ModelRun(fallback, executed, "openai-compatible", True)
                 messages.append({"role": "assistant", "content": choice.get("content") or "", "tool_calls": tool_calls})
+                if before_tool_execution is not None:
+                    # 必须先通知工作流进入 INTENTS_RESOLVED，再执行下面的 handler。
+                    before_tool_execution([
+                        str(call.get("function", {}).get("name", ""))
+                        for call in tool_calls
+                    ])
                 for call in tool_calls:
                     name = str(call.get("function", {}).get("name", ""))
                     try:
+                        # 参数解析失败时交给 Registry 以缺参形式拒绝，并保留可诊断轨迹。
                         arguments = json.loads(call.get("function", {}).get("arguments") or "{}")
                     except (TypeError, ValueError, json.JSONDecodeError):
                         arguments = {}
+                    # Registry 统一校验工具白名单、只读权限、必填字段和参数类型。
                     execution = registry.execute(name, arguments, context)
                     executed.append(execution)
+                    # 将受控工具结果回传给模型，供下一轮规划或结束回答。
                     messages.append(
                         {
                             "role": "tool",

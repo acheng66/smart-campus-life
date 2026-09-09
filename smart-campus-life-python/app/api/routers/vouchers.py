@@ -1,3 +1,5 @@
+"""商家优惠券管理接口：创建、修改、上下架和删除优惠券。"""
+
 from fastapi import APIRouter, Depends
 from redis.exceptions import RedisError
 from sqlalchemy import delete, select, update

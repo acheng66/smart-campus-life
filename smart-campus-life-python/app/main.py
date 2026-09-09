@@ -1,3 +1,5 @@
+"""FastAPI 应用入口：注册中间件、异常处理、静态文件和全部业务路由。"""
+
 import logging
 import time
 from contextlib import asynccontextmanager
@@ -36,10 +38,13 @@ logger = logging.getLogger("smart-campus-life.request")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Do not replay interrupted Agent requests; retain their terminal diagnostic state."""
+    """应用启动时收口中断的 Agent 工作流，不自动重放旧业务请求。"""
     try:
+        # 只扫描 agent:workflow:active；超过 30 分钟未推进的任务会被标记 FAILED，
+        # 保留诊断快照并移出活跃集合，避免按过期库存或资格继续执行。
         recover_stale_workflows(agent.redis_client)
     except Exception:
+        # 恢复属于可观测性增强，Redis 暂时不可用不应阻止 API 进程启动。
         logger.warning("Agent stale-workflow recovery skipped", exc_info=True)
     yield
 

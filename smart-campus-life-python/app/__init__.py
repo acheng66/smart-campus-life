@@ -1,1 +1,1 @@
-"""Smart Campus Life Python service."""
+"""智享校园生活 Python 后端包的根目录标识。"""

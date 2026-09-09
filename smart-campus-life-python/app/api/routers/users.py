@@ -1,3 +1,5 @@
+"""用户接口：验证码登录、会话退出、资料查询和签到。"""
+
 import logging
 import re
 import secrets

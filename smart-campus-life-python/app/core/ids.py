@@ -1,3 +1,5 @@
+"""订单 ID 生成：提供单机 Snowflake 和 Redis 共享序列两种实现。"""
+
 import threading
 import time
 

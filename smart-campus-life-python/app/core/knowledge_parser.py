@@ -1,4 +1,4 @@
-"""Private knowledge-document parsing and structure-aware chunking.
+"""私有知识资料解析与切片：保留章节结构，并在需要时执行 OCR。
 
 The MySQL chunk table is the durable source of truth for every downstream RAG
 index.  Keep parsing here, instead of in the HTTP router, so uploads and

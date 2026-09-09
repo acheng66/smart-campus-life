@@ -1,3 +1,5 @@
+"""优惠券领取接口：普通券、秒杀受理、订单状态和我的优惠券。"""
+
 from datetime import datetime
 
 from fastapi import APIRouter, Depends

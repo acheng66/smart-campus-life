@@ -1,8 +1,7 @@
-"""Measure vector, keyword and deployed Hybrid RAG retrieval on labeled fixtures.
+"""评测 RAG 检索效果：比较向量、关键词与混合检索的命中率和延迟。
 
-Run with the same RAG environment variables as the application.  A hit means
-the labeled knowledge *chunk* is present in the first K retrieved chunks.
-This evaluates retrieval only; it does not score LLM answer quality.
+使用与应用一致的 RAG 配置运行；只评估目标知识切片是否出现在前 K 个结果中，
+不评价模型生成答案的质量。
 """
 
 from __future__ import annotations

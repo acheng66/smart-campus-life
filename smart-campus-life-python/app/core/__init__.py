@@ -1,1 +1,1 @@
-"""Application configuration and shared primitives."""
+"""跨路由和 Worker 复用的配置、业务原语与基础能力。"""

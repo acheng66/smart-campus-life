@@ -1,4 +1,4 @@
-"""Durable RabbitMQ primitives for asynchronous seckill order creation."""
+"""秒杀消息基础设施：声明 RabbitMQ 队列并可靠发布订单消息。"""
 
 import json
 from typing import Any

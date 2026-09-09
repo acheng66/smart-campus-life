@@ -1,3 +1,5 @@
+"""测试 Agent 记忆治理：偏好提取、脱敏与不可信输入拦截。"""
+
 from app.api.routers import agent as agent_router
 from app.core import agent_memory
 

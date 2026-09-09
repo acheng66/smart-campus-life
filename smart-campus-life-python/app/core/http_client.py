@@ -1,4 +1,4 @@
-"""Reuse bounded HTTP connections across model calls within one process."""
+"""复用模型与 Embedding 服务的 HTTP 连接，避免每次请求重新建连。"""
 
 import atexit
 from functools import lru_cache

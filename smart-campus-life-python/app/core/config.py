@@ -1,3 +1,5 @@
+"""集中读取环境变量和 .env，并提供统一的运行时配置对象。"""
+
 from functools import lru_cache
 from pathlib import Path
 
@@ -65,7 +67,6 @@ class Settings(BaseSettings):
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_model: str = "deepseek-v4-flash"
-    agent_intent_model_min_confidence: float = 0.70
     # Optional durable Agent memory. It shares the RAG PostgreSQL instance by default.
     agent_memory_persistence_enabled: bool = False
     agent_memory_database_url: str = "postgresql://rag:rag@localhost:5433/smart_campus_rag"

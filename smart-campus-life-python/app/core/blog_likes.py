@@ -1,4 +1,4 @@
-"""Durable like membership and counters share one database transaction."""
+"""点赞核心逻辑：在同一数据库事务内维护点赞归属和总数。"""
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
